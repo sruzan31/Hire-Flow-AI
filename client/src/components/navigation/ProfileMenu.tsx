@@ -1,0 +1,142 @@
+import { useState, useRef, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { User, LogOut, ArrowRightLeft, ShieldCheck, ChevronDown, Check } from 'lucide-react';
+import { Badge } from '../ui/Badge';
+import { motion, AnimatePresence } from 'framer-motion';
+
+export interface ProfileMenuProps {
+  currentRole: 'recruiter' | 'applicant';
+  userName?: string;
+  userEmail?: string;
+}
+
+export function ProfileMenu({
+  currentRole,
+  userName = currentRole === 'recruiter' ? 'Sarah Connor' : 'Alex Mercer',
+  userEmail = currentRole === 'recruiter' ? 'sarah@acme.inc' : 'alex.mercer@gmail.com',
+}: ProfileMenuProps) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    if (open) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [open]);
+
+  const toggleRole = () => {
+    setOpen(false);
+    if (currentRole === 'recruiter') {
+      navigate('/applicant/dashboard');
+    } else {
+      navigate('/recruiter/overview');
+    }
+  };
+
+  return (
+    <div className="relative" ref={menuRef}>
+      <button
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-secondary/60 transition border border-transparent hover:border-border/60"
+      >
+        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-0.5 flex items-center justify-center shadow-sm">
+          <div className="w-full h-full bg-slate-900 rounded-[7px] flex items-center justify-center text-xs font-bold text-white">
+            {userName.charAt(0)}
+          </div>
+        </div>
+        <div className="hidden md:flex flex-col text-left">
+          <span className="text-xs font-semibold text-foreground leading-none">
+            {userName}
+          </span>
+          <span className="text-[10px] text-muted-foreground capitalize mt-0.5 font-mono">
+            {currentRole}
+          </span>
+        </div>
+        <ChevronDown className="w-3.5 h-3.5 text-muted-foreground hidden md:block" />
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 8 }}
+            transition={{ duration: 0.15 }}
+            className="absolute right-0 mt-2 w-64 rounded-2xl border border-border/80 bg-card p-3 shadow-2xl z-50 text-card-foreground"
+          >
+            {/* User identity */}
+            <div className="p-2 border-b border-border/60 mb-2">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-bold text-foreground truncate">{userName}</span>
+                <Badge variant={currentRole === 'recruiter' ? 'default' : 'cyan'} size="sm">
+                  {currentRole}
+                </Badge>
+              </div>
+              <span className="text-[11px] text-muted-foreground truncate block font-mono">
+                {userEmail}
+              </span>
+            </div>
+
+            {/* Role switcher toggle */}
+            <div className="p-2 rounded-xl bg-secondary/50 border border-border/40 mb-2">
+              <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
+                Switch Perspective
+              </div>
+              <button
+                onClick={toggleRole}
+                className="w-full flex items-center justify-between text-xs py-1.5 px-2 rounded-lg bg-card hover:bg-secondary transition border border-border/60 text-foreground font-medium"
+              >
+                <div className="flex items-center gap-2">
+                  <ArrowRightLeft className="w-3.5 h-3.5 text-primary" />
+                  <span>Switch to {currentRole === 'recruiter' ? 'Applicant Portal' : 'Recruiter Hub'}</span>
+                </div>
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+              </button>
+            </div>
+
+            {/* Quick links */}
+            <div className="space-y-1 text-xs">
+              <Link
+                to={currentRole === 'recruiter' ? '/recruiter/settings' : '/applicant/profile'}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Profile & Account</span>
+              </Link>
+
+              {currentRole === 'recruiter' && (
+                <Link
+                  to="/recruiter/team"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Team & Permissions</span>
+                </Link>
+              )}
+
+              <div className="border-t border-border/40 my-1 pt-1">
+                <Link
+                  to="/login"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-rose-400 hover:bg-rose-500/10 transition"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Log out</span>
+                </Link>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
