@@ -7,38 +7,55 @@ Hire Flow AI is an enterprise-grade Applicant Tracking System (ATS) and recruitm
 ## System Architecture
 
 ```
-hire-flow-ai/
-├── client/                 # React 18 + TypeScript + Vite + Tailwind CSS + Framer Motion
+hireflow-ai/
+│
+├── frontend/ (client/)
 │   ├── src/
-│   │   ├── components/     # Reusable UI component library (shadcn/ui style)
-│   │   ├── layouts/        # Recruiter & Applicant layouts
-│   │   ├── pages/          # Recruiter dashboard & Applicant portal views
-│   │   ├── services/       # Axios API clients
+│   │   ├── components/     # UI primitives & auth guards
+│   │   ├── pages/          # Recruiter, applicant & public views
+│   │   ├── layouts/        # RecruiterLayout & ApplicantLayout
+│   │   ├── hooks/          # Custom authentication & theme hooks
+│   │   ├── services/       # Axios API client & endpoints
+│   │   ├── context/        # AuthContext & ThemeContext
+│   │   ├── routes/         # Route definitions & guards
 │   │   ├── types/          # Shared TypeScript interfaces
-│   │   └── App.tsx         # Routing & application root
-│   └── vite.config.ts
+│   │   └── utils/          # Tailwind class merger (cn) & helpers
+│   └── package.json
 │
-├── server/                 # Node.js + Express + TypeScript + Mongoose
+├── backend/ (server/)
 │   ├── src/
-│   │   ├── config/         # Environment & MongoDB connection
-│   │   ├── controllers/    # Request handlers
-│   │   ├── middleware/     # Auth, roles, validation, error handling
-│   │   ├── models/         # Mongoose schema definitions
-│   │   ├── routes/         # Express API routes
-│   │   ├── services/       # Gemini AI, Email, Storage, Calendar
-│   │   ├── utils/          # Helper functions
-│   │   ├── app.ts          # Express application factory
-│   │   └── server.ts       # Server bootstrap & graceful shutdown
-│   └── tsconfig.json
+│   │   ├── config/         # Environment variables & MongoDB Atlas connection
+│   │   ├── models/         # Mongoose multi-tenant schemas & indexes
+│   │   ├── controllers/    # API endpoint request handlers
+│   │   ├── routes/         # Express router modules
+│   │   ├── middleware/     # Auth, RBAC, workspace scoping & error handling
+│   │   ├── services/       # Gemini AI, Resend, Calendar, Storage, MCP
+│   │   ├── validators/     # Zod input schemas
+│   │   ├── jobs/           # Background job orchestrations
+│   │   ├── utils/          # Token generator & file signature validator
+│   │   └── server.ts       # Application entry point
+│   └── package.json
 │
-├── resume-parser/          # Python 3 Resume Extraction Engine
-│   ├── parser.py           # PyMuPDF & python-docx extraction CLI
-│   ├── requirements.txt    # PyMuPDF, python-docx
-│   └── venv/               # Isolated virtual environment
+├── resume-parser/
+│   ├── app/                # Main parsing orchestration
+│   ├── parsers/            # PDF (PyMuPDF) and DOCX (python-docx) parsers
+│   ├── schemas/            # Dataclass schemas for structured extraction
+│   ├── tests/              # Unit tests for resume extraction
+│   ├── parser.py           # CLI runner
+│   └── requirements.txt    # Python dependencies
 │
-├── .env.example            # Documented environment variables template
-├── package.json            # Root workspace orchestrator
-└── PROGRESS.md             # Development milestone tracker
+├── docs/
+│   ├── ARCHITECTURE.md     # System architecture & component design
+│   ├── DATABASE_SCHEMA.md  # Detailed MongoDB collections & compound indexes
+│   ├── API_SPECIFICATION.md# REST endpoints & MCP tool specifications
+│   ├── DEVELOPMENT_ROADMAP.md # Milestone tracker across all 12 phases
+│   ├── DEPLOYMENT.md       # Production guide for Vercel, Render & Atlas
+│   └── MCP.md              # Model Context Protocol integration guide
+│
+├── .gitignore
+├── .env.example
+├── .env.production.example
+└── README.md
 ```
 
 ---
