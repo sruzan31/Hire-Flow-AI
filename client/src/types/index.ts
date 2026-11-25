@@ -274,3 +274,60 @@ export interface ParsedResume {
   createdAt: string;
   updatedAt: string;
 }
+
+export type CandidateRecommendation = 'strong_match' | 'potential_match' | 'manual_review_required';
+export type EvaluationStatus = 'pending' | 'evaluating' | 'completed' | 'failed' | 'overridden';
+
+export interface CriterionScore {
+  score: number;
+  weight: number;
+  rationale: string;
+  evidence: string[];
+}
+
+export interface CriteriaScores {
+  skills: CriterionScore;
+  experience: CriterionScore;
+  education: CriterionScore;
+  projects: CriterionScore;
+  preferredSkills: CriterionScore;
+}
+
+export interface CandidateEvaluation {
+  _id: string;
+  id?: string;
+  applicationId: any;
+  jobId: any;
+  candidateId: string;
+  workspaceId: string;
+  status: EvaluationStatus;
+  overallScore: number;
+  recommendation: CandidateRecommendation;
+  weightsUsed: {
+    skills: number;
+    experience: number;
+    education: number;
+    projects: number;
+    preferredSkills: number;
+  };
+  criteriaScores: CriteriaScores;
+  strengths: string[];
+  missingRequirements: string[];
+  uncertainties: string[];
+  evidence: Array<{ criterion: string; quoteOrFact: string }>;
+  limitations: string[];
+  aiModel: string;
+  promptVersion: string;
+  evaluationTimeMs: number;
+  overridden: boolean;
+  overrideDetails?: {
+    originalScore: number;
+    originalRecommendation: CandidateRecommendation;
+    overriddenBy: string;
+    overriddenAt: string;
+    reason: string;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+

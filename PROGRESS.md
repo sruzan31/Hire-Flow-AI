@@ -14,7 +14,7 @@
 | **Phase 3** | **Job creation and management** | **COMPLETED** | 2026-11-25 |
 | **Phase 4** | **Applicant portal and application submission** | **COMPLETED** | 2026-11-25 |
 | **Phase 5** | **Resume upload and parsing** | **COMPLETED** | 2026-11-25 |
-| **Phase 6** | AI screening and candidate scoring (Gemini) | *PENDING* | — |
+| **Phase 6** | **AI screening and candidate scoring (Gemini)** | **COMPLETED** | 2026-11-25 |
 | **Phase 7** | Candidate management and hiring pipeline | *PENDING* | — |
 | **Phase 8** | Interview scheduling and notifications | *PENDING* | — |
 | **Phase 9** | Analytics and AI assistant | *PENDING* | — |
@@ -199,6 +199,42 @@
 - [x] Comprehensive Automated Integration Tests (`server/src/resumeParser.test.ts`):
   - 10 automated test cases verifying magic byte validation, 0-byte file rejection, standard PDF parsing, two-column PDF layout parsing, DOCX table parsing, scanned image flagging (`manual_review_required`), corrupted file handling (`failed`), SHA-256 duplicate prevention, manual correction endpoint, and `CandidateProfile` synchronization.
   - **45/45 tests passing across all 5 backend test suites**.
+
+---
+
+### Phase 6: AI-Powered Candidate Evaluation Engine (Gemini) (COMPLETED)
+- [x] Evaluation Data Model (`server/src/models/CandidateEvaluation.model.ts`):
+  - Stores overall match score (0-100), recommendation (`strong_match`, `potential_match`, `manual_review_required`), and evaluation status (`pending`, `evaluating`, `completed`, `failed`, `overridden`).
+  - Criteria breakdown scores: Skills, Experience, Education, Projects, and Preferred Skills with individual scores, weights, rationales, and exact resume citations.
+  - Lists of demonstrated strengths, missing requirements/gaps, ambiguities/uncertainties, and factual resume evidence.
+  - Recruiter manual override schema with previous score, justification reason, timestamp, and recruiter user ID.
+  - Audit metadata: AI model name, prompt version, evaluation time in milliseconds, and raw responses.
+- [x] AI Screening Service & Guardrails (`server/src/services/aiEvaluation.service.ts`):
+  - Integrated `@google/generative-ai` SDK with Gemini 1.5 Flash.
+  - Strict anti-hallucination guardrails: Only verified resume facts cited; unmentioned competencies treated as missing/uncertain with score deduction.
+  - Protected characteristics boundary: Excludes demographic variables (gender, age, race, nationality, religion, disability) and avoids inferring personality traits.
+  - Mathematical recalculation of overall match score from criteria scores and recruiter weights to guarantee exact arithmetic precision: `Math.round((skills * w_skills + experience * w_exp + education * w_edu + projects * w_proj + preferred * w_pref) / 100)`.
+  - Deterministic offline factual evaluation fallback for offline/testing scenarios.
+  - Automated retry backoff and Zod schema validation.
+- [x] RESTful Evaluation APIs & Workspace Isolation (`server/src/controllers/evaluation.controller.ts` & `routes/evaluation.routes.ts`):
+  - `POST /api/evaluations/evaluate-single/:applicationId`: Screens a single candidate application.
+  - `POST /api/evaluations/evaluate-batch`: Screens all applications for an open job opening in batch.
+  - `GET /api/evaluations/job/:jobId`: Returns ranked candidates, filtering by recommendation/score/search, pagination, and job screening metrics.
+  - `GET /api/evaluations/:evaluationId`: Detailed candidate scorecard with citations.
+  - `GET /api/evaluations/compare`: Side-by-side comparison for 2 to 5 selected candidates.
+  - `PATCH /api/evaluations/:evaluationId/override`: Recruiter manual override of score and recommendation with mandatory justification rationale.
+  - `POST /api/evaluations/:evaluationId/re-evaluate`: Force re-evaluation triggering fresh AI screening.
+- [x] Recruiter AI Screening Dashboard (`client/src/pages/recruiter/RecruiterAiScreeningPage.tsx`):
+  - Active job selector dropdown with total applicant counts.
+  - 5 metric cards: Screened / Total applied, Average Match Score, Strong Matches, Potential Matches, and Manual Review Required.
+  - Batch screen trigger button with live loading spinner.
+  - Ranked Candidates Table: Rank #, candidate details, overall score badge (`#FF6B02`), criteria breakdown mini progress bars, recommendation status badges, and recruiter edited indicator.
+  - Candidate Scorecard Modal: Complete weighted breakdown, strengths, missing requirements, resume evidence citations, and interactive Recruiter Manual Override drawer.
+  - Side-by-Side Comparison Modal: Dynamic multi-column comparison across 2-5 candidate scorecards.
+  - Full official brand styling: `#020108` background, `#0D0B14` cards, `#FF6B02` orange accents and buttons.
+- [x] Automated Integration Tests (`server/src/aiEvaluation.test.ts`):
+  - 14 automated integration tests covering job setup with weighted criteria, candidate applications, mathematical score verification, missing requirements identification, batch screening, job-level ranking, scorecard retrieval, recruiter manual override, force re-evaluation, multi-candidate comparison, RBAC restrictions, and workspace isolation.
+  - **59/59 tests passing across all 6 backend test suites. 0 build errors across client and server.**
 
 ---
 

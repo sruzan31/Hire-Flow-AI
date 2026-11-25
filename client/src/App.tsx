@@ -10,6 +10,7 @@ import { ApplicantLayout } from './layouts/ApplicantLayout';
 import { RecruiterOverviewPage } from './pages/recruiter/RecruiterOverviewPage';
 import { RecruiterJobsPage } from './pages/recruiter/RecruiterJobsPage';
 import { RecruiterApplicationsPage } from './pages/recruiter/RecruiterApplicationsPage';
+import { RecruiterAiScreeningPage } from './pages/recruiter/RecruiterAiScreeningPage';
 import { RecruiterModuleShell } from './pages/recruiter/RecruiterModuleShell';
 import { ApplicantDashboardPage } from './pages/applicant/ApplicantDashboardPage';
 import { MyApplicationsPage } from './pages/applicant/MyApplicationsPage';
@@ -43,7 +44,7 @@ export function App() {
               <Route path="jobs" element={<RecruiterJobsPage />} />
               <Route path="candidates" element={<RecruiterModuleShell moduleKey="candidates" />} />
               <Route path="applications" element={<RecruiterApplicationsPage />} />
-              <Route path="ai-screening" element={<RecruiterModuleShell moduleKey="ai-screening" />} />
+              <Route path="ai-screening" element={<RecruiterAiScreeningPage />} />
               <Route path="pipeline" element={<RecruiterModuleShell moduleKey="pipeline" />} />
               <Route path="interviews" element={<RecruiterModuleShell moduleKey="interviews" />} />
               <Route path="analytics" element={<RecruiterModuleShell moduleKey="analytics" />} />

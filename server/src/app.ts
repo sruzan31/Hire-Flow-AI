@@ -13,6 +13,7 @@ import { publicRouter } from './routes/public.routes.js';
 import { applicationRouter } from './routes/application.routes.js';
 import { candidateProfileRouter } from './routes/candidateProfile.routes.js';
 import { resumeRouter } from './routes/resume.routes.js';
+import { evaluationRouter } from './routes/evaluation.routes.js';
 import { notFoundHandler, globalErrorHandler } from './middleware/errorHandler.js';
 
 export function createApp(): Express {
@@ -52,6 +53,7 @@ export function createApp(): Express {
   app.use('/api/applications', applicationRouter);
   app.use('/api/candidate', candidateProfileRouter);
   app.use('/api/resumes', resumeRouter);
+  app.use('/api/evaluations', evaluationRouter);
 
   // 404 & Global Error Handlers
   app.use(notFoundHandler);
