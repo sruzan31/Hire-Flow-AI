@@ -7,7 +7,8 @@ export type ApplicationStage =
   | 'interview'
   | 'selected'
   | 'rejected'
-  | 'withdrawn';
+  | 'withdrawn'
+  | (string & {});
 
 export interface ICustomAnswer {
   questionId: string;
@@ -27,6 +28,15 @@ export interface IStatusTimelineItem {
   stage: ApplicationStage;
   timestamp: Date;
   note?: string;
+}
+
+export interface IActivityTimelineItem {
+  action: string;
+  performedBy?: mongoose.Types.ObjectId;
+  performerName?: string;
+  timestamp: Date;
+  details: string;
+  metadata?: Record<string, any>;
 }
 
 export interface IApplication extends Document {
@@ -54,7 +64,10 @@ export interface IApplication extends Document {
   customAnswers: ICustomAnswer[];
   status: ApplicationStage;
   statusTimeline: IStatusTimelineItem[];
+  activityTimeline: IActivityTimelineItem[];
   internalNotes: IInternalNote[];
+  tags: string[];
+  assignedTo?: mongoose.Types.ObjectId;
   aiScore?: number;
   aiRecommendation?: string;
   submittedAt: Date;
@@ -84,19 +97,22 @@ const StatusTimelineSchema = new Schema<IStatusTimelineItem>(
   {
     stage: {
       type: String,
-      enum: [
-        'applied',
-        'screening',
-        'shortlisted',
-        'interview',
-        'selected',
-        'rejected',
-        'withdrawn',
-      ],
       required: true,
     },
     timestamp: { type: Date, default: Date.now },
     note: { type: String, default: '' },
+  },
+  { _id: false }
+);
+
+const ActivityTimelineSchema = new Schema<IActivityTimelineItem>(
+  {
+    action: { type: String, required: true },
+    performedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    performerName: { type: String, default: 'System' },
+    timestamp: { type: Date, default: Date.now },
+    details: { type: String, required: true },
+    metadata: { type: Schema.Types.Mixed },
   },
   { _id: false }
 );
@@ -172,20 +188,18 @@ const ApplicationSchema = new Schema<IApplication>(
     customAnswers: [CustomAnswerSchema],
     status: {
       type: String,
-      enum: [
-        'applied',
-        'screening',
-        'shortlisted',
-        'interview',
-        'selected',
-        'rejected',
-        'withdrawn',
-      ],
       default: 'applied',
       index: true,
     },
     statusTimeline: [StatusTimelineSchema],
+    activityTimeline: [ActivityTimelineSchema],
     internalNotes: [InternalNoteSchema],
+    tags: [{ type: String, trim: true, index: true }],
+    assignedTo: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      index: true,
+    },
     aiScore: {
       type: Number,
       min: 0,

@@ -15,7 +15,7 @@
 | **Phase 4** | **Applicant portal and application submission** | **COMPLETED** | 2026-11-25 |
 | **Phase 5** | **Resume upload and parsing** | **COMPLETED** | 2026-11-25 |
 | **Phase 6** | **AI screening and candidate scoring (Gemini)** | **COMPLETED** | 2026-11-25 |
-| **Phase 7** | Candidate management and hiring pipeline | *PENDING* | — |
+| **Phase 7** | **Candidate management and hiring pipeline** | **COMPLETED** | 2026-11-25 |
 | **Phase 8** | Interview scheduling and notifications | *PENDING* | — |
 | **Phase 9** | Analytics and AI assistant | *PENDING* | — |
 | **Phase 10** | Security, integration and automated testing | *PENDING* | — |
@@ -235,6 +235,41 @@
 - [x] Automated Integration Tests (`server/src/aiEvaluation.test.ts`):
   - 14 automated integration tests covering job setup with weighted criteria, candidate applications, mathematical score verification, missing requirements identification, batch screening, job-level ranking, scorecard retrieval, recruiter manual override, force re-evaluation, multi-candidate comparison, RBAC restrictions, and workspace isolation.
   - **59/59 tests passing across all 6 backend test suites. 0 build errors across client and server.**
+
+---
+
+### Phase 7: Candidate Management & Recruitment Pipeline (COMPLETED)
+- [x] Data Model & Pipeline Extensions (`Application.model.ts` & `Job.model.ts`):
+  - Added candidate tagging: `tags: string[]`.
+  - Added recruiter ownership: `assignedTo: ObjectId (ref User)`.
+  - Added comprehensive audit log: `activityTimeline: IActivityTimelineItem[]` recording action (`stage_change`, `tag_updated`, `assigned`, etc.), performer identity, timestamp, details, and metadata.
+  - Added custom stage architecture to `Job.model.ts`: `pipelineStages: IPipelineStage[]` supporting dynamic stage creation, custom color accents, and stage ordering.
+  - Relaxed strict enum constraint on `Application.status` to support custom pipeline stages seamlessly.
+- [x] Candidate Management & Pipeline Controllers (`candidate.controller.ts` & `pipeline.controller.ts`):
+  - `GET /api/candidates`: Workspace candidate pool with multi-faceted search (name, email, skills), filtering by job, stage, tag, assigned recruiter, and minimum AI score.
+  - Automatic duplicate applicant detection: Calculates workspace-wide email occurrences across different jobs and attaches `isDuplicate: true`.
+  - `GET /api/candidates/:applicationId/profile`: Consolidated candidate drawer data including personal profile, resume URL, complete cross-job application history, AI evaluation scorecard, internal notes, and activity timeline.
+  - `PATCH /api/candidates/:applicationId/tags`: Add/remove candidate tags with automatic activity logging.
+  - `PATCH /api/candidates/:applicationId/assign`: Assign/unassign recruiter with activity logging.
+  - `POST /api/candidates/bulk-action`: Bulk stage updates, bulk tagging, bulk recruiter assignment, and bulk rejection.
+  - `GET /api/pipeline/:jobId`: Kanban hiring board state with candidates grouped by stage column, stage statistics, and counts.
+  - `PATCH /api/pipeline/move-stage`: Stage progression updater with status timeline and activity timeline synchronization.
+  - `POST /api/pipeline/bulk-move`: Bulk pipeline stage transition.
+  - `PATCH /api/pipeline/:jobId/stages`: Add custom stages and reorder hiring pipelines per job opening.
+- [x] Frontend Recruiter Interfaces:
+  - `RecruiterCandidatesPage.tsx`:
+    - Search and multi-filter ribbon (Job, Stage, Tag, Recruiter, AI Score).
+    - Duplicate detection badge alerting recruiters when a candidate has applied to multiple openings.
+    - Bulk action toolbar with selection checkboxes (Bulk Move Stage, Bulk Add Tag, Bulk Assign Recruiter, Bulk Reject).
+    - Detailed candidate profile drawer with tabbed views: Overview & Skills, Cross-Job Application History, Recruiter Notes with inline note writer, and Activity Timeline.
+  - `RecruiterPipelinePage.tsx`:
+    - Full Kanban hiring board with default stages: Applied, Screening, Shortlisted, Interview, Selected, Rejected.
+    - Smooth native HTML5 Drag and Drop stage movement with optimistic UI updates and backend synchronization.
+    - Custom stage creator dialog with custom color picker.
+    - Quick candidate card view with inline note addition, AI score badge, tags, and assigned recruiter avatar.
+- [x] Automated Integration Tests (`server/src/pipeline.test.ts`):
+  - 14 automated integration tests covering workspace setup, duplicate applicant detection, candidate search and filtering, tags update, recruiter assignment, bulk actions, Kanban board column distribution, drag & drop stage transition, bulk stage movement, custom pipeline stage creation, applicant security rejection (403), and workspace isolation.
+  - **73/73 tests passing across all 7 backend test suites. 0 build errors across client and server.**
 
 ---
 

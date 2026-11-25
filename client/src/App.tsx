@@ -11,6 +11,8 @@ import { RecruiterOverviewPage } from './pages/recruiter/RecruiterOverviewPage';
 import { RecruiterJobsPage } from './pages/recruiter/RecruiterJobsPage';
 import { RecruiterApplicationsPage } from './pages/recruiter/RecruiterApplicationsPage';
 import { RecruiterAiScreeningPage } from './pages/recruiter/RecruiterAiScreeningPage';
+import { RecruiterCandidatesPage } from './pages/recruiter/RecruiterCandidatesPage';
+import { RecruiterPipelinePage } from './pages/recruiter/RecruiterPipelinePage';
 import { RecruiterModuleShell } from './pages/recruiter/RecruiterModuleShell';
 import { ApplicantDashboardPage } from './pages/applicant/ApplicantDashboardPage';
 import { MyApplicationsPage } from './pages/applicant/MyApplicationsPage';
@@ -42,10 +44,10 @@ export function App() {
               <Route index element={<Navigate to="/recruiter/overview" replace />} />
               <Route path="overview" element={<RecruiterOverviewPage />} />
               <Route path="jobs" element={<RecruiterJobsPage />} />
-              <Route path="candidates" element={<RecruiterModuleShell moduleKey="candidates" />} />
+              <Route path="candidates" element={<RecruiterCandidatesPage />} />
               <Route path="applications" element={<RecruiterApplicationsPage />} />
               <Route path="ai-screening" element={<RecruiterAiScreeningPage />} />
-              <Route path="pipeline" element={<RecruiterModuleShell moduleKey="pipeline" />} />
+              <Route path="pipeline" element={<RecruiterPipelinePage />} />
               <Route path="interviews" element={<RecruiterModuleShell moduleKey="interviews" />} />
               <Route path="analytics" element={<RecruiterModuleShell moduleKey="analytics" />} />
               <Route path="team" element={<RecruiterModuleShell moduleKey="team" />} />

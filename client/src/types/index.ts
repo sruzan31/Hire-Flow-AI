@@ -70,6 +70,14 @@ export interface ScreeningWeights {
   preferredSkills: number;
 }
 
+export interface PipelineStage {
+  id: string;
+  name: string;
+  color?: string;
+  isDefault?: boolean;
+  order: number;
+}
+
 export interface Job {
   id: string;
   _id?: string;
@@ -99,6 +107,7 @@ export interface Job {
   };
   screeningWeights: ScreeningWeights;
   applicationQuestions: ApplicationQuestion[];
+  pipelineStages?: PipelineStage[];
   status: JobStatus;
   applicationsCount: number;
   viewsCount: number;
@@ -115,7 +124,8 @@ export type ApplicationStage =
   | 'interview'
   | 'selected'
   | 'rejected'
-  | 'withdrawn';
+  | 'withdrawn'
+  | string;
 
 export interface CustomAnswer {
   questionId: string;
@@ -127,6 +137,15 @@ export interface StatusTimelineItem {
   stage: ApplicationStage;
   timestamp: string;
   note?: string;
+}
+
+export interface ActivityTimelineItem {
+  action: string;
+  performedBy?: string | User;
+  performerName?: string;
+  timestamp: string;
+  details: string;
+  metadata?: Record<string, any>;
 }
 
 export interface InternalNote {
@@ -162,7 +181,10 @@ export interface Application {
   customAnswers: CustomAnswer[];
   status: ApplicationStage;
   statusTimeline: StatusTimelineItem[];
+  activityTimeline?: ActivityTimelineItem[];
   internalNotes?: InternalNote[];
+  tags?: string[];
+  assignedTo?: string | User;
   parsedResumeId?: string;
   aiScore?: number;
   aiRecommendation?: string;

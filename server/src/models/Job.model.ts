@@ -39,6 +39,23 @@ export interface IJobScreeningWeights {
   preferredSkills: number;
 }
 
+export interface IPipelineStage {
+  id: string;
+  name: string;
+  color?: string;
+  isDefault?: boolean;
+  order: number;
+}
+
+export const DEFAULT_PIPELINE_STAGES: IPipelineStage[] = [
+  { id: 'applied', name: 'Applied', color: '#77717F', isDefault: true, order: 0 },
+  { id: 'screening', name: 'Screening', color: '#38BDF8', isDefault: true, order: 1 },
+  { id: 'shortlisted', name: 'Shortlisted', color: '#FF6B02', isDefault: true, order: 2 },
+  { id: 'interview', name: 'Interview', color: '#A855F7', isDefault: true, order: 3 },
+  { id: 'selected', name: 'Selected', color: '#22C55E', isDefault: true, order: 4 },
+  { id: 'rejected', name: 'Rejected', color: '#EF4444', isDefault: true, order: 5 },
+];
+
 export interface IJob extends Document {
   workspaceId: mongoose.Types.ObjectId;
   title: string;
@@ -66,6 +83,7 @@ export interface IJob extends Document {
   };
   screeningWeights: IJobScreeningWeights;
   applicationQuestions: IApplicationQuestion[];
+  pipelineStages: IPipelineStage[];
   status: JobStatus;
   applicationsCount: number;
   viewsCount: number;
@@ -87,6 +105,17 @@ const ApplicationQuestionSchema = new Schema<IApplicationQuestion>(
     },
     required: { type: Boolean, default: false },
     options: [{ type: String, trim: true }],
+  },
+  { _id: false }
+);
+
+const PipelineStageSchema = new Schema<IPipelineStage>(
+  {
+    id: { type: String, required: true },
+    name: { type: String, required: true, trim: true },
+    color: { type: String, default: '#FF6B02' },
+    isDefault: { type: Boolean, default: false },
+    order: { type: Number, required: true },
   },
   { _id: false }
 );
@@ -176,6 +205,10 @@ const JobSchema = new Schema<IJob>(
       preferredSkills: { type: Number, default: 10 },
     },
     applicationQuestions: [ApplicationQuestionSchema],
+    pipelineStages: {
+      type: [PipelineStageSchema],
+      default: DEFAULT_PIPELINE_STAGES,
+    },
     status: {
       type: String,
       enum: ['draft', 'published', 'paused', 'closed'],
