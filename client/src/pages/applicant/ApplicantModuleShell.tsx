@@ -1,4 +1,5 @@
-import React from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Search,
   FileCheck2,
@@ -7,11 +8,16 @@ import {
   Settings,
   MapPin,
   Building2,
+  Briefcase,
+  ArrowRight,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { api } from '@/services/api';
+import { Job, Workspace } from '@/types';
 
 interface ApplicantModuleConfig {
   title: string;
@@ -26,7 +32,7 @@ const applicantModuleConfigs: Record<string, ApplicantModuleConfig> = {
     title: 'Find & Explore Job Openings',
     description: 'Browse verified opportunities, filter by tech stack or location, and apply with instant AI match scoring.',
     badge: 'Job Board',
-    phase: 'Phase 4: Applicant Portal',
+    phase: 'Phase 3: Job Management',
     icon: <Search className="w-5 h-5 text-cyan-400" />,
   },
   applications: {
@@ -68,7 +74,38 @@ export function ApplicantModuleShell({ moduleKey }: { moduleKey: string }) {
     icon: <Search className="w-5 h-5 text-primary" />,
   };
 
-  // Special presentation for "jobs" view (Job Search UI)
+  // State for live public jobs search
+  const [liveJobs, setLiveJobs] = useState<Job[]>([]);
+  const [jobsLoading, setJobsLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [locationTerm, setLocationTerm] = useState('');
+
+  const loadPublishedJobs = useCallback(async () => {
+    setJobsLoading(true);
+    try {
+      const res = await api.get('/public/jobs', {
+        params: {
+          search: searchTerm || undefined,
+          location: locationTerm || undefined,
+        },
+      });
+      if (res.data.success) {
+        setLiveJobs(res.data.data.jobs);
+      }
+    } catch (err) {
+      console.error('Error loading public jobs:', err);
+    } finally {
+      setJobsLoading(false);
+    }
+  }, [searchTerm, locationTerm]);
+
+  useEffect(() => {
+    if (moduleKey === 'jobs') {
+      loadPublishedJobs();
+    }
+  }, [moduleKey, loadPublishedJobs]);
+
+  // Live Job Board Presentation
   if (moduleKey === 'jobs') {
     return (
       <div className="space-y-6">
@@ -77,7 +114,9 @@ export function ApplicantModuleShell({ moduleKey }: { moduleKey: string }) {
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Explore Career Opportunities
             </h1>
-            <Badge variant="cyan" size="sm">Active Openings</Badge>
+            <Badge variant="cyan" size="sm">
+              {liveJobs.length} Live Positions
+            </Badge>
           </div>
           <p className="text-xs text-muted-foreground">
             Search roles across vetted companies with real-time AI requirement alignment.
@@ -91,6 +130,8 @@ export function ApplicantModuleShell({ moduleKey }: { moduleKey: string }) {
             <input
               type="text"
               placeholder="Job title, keywords, or engineering stack..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-border/80 bg-secondary/30 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
             />
           </div>
@@ -98,98 +139,101 @@ export function ApplicantModuleShell({ moduleKey }: { moduleKey: string }) {
             <input
               type="text"
               placeholder="Location or 'Remote'"
+              value={locationTerm}
+              onChange={(e) => setLocationTerm(e.target.value)}
               className="w-full md:w-44 px-3 py-1.5 rounded-lg border border-border/80 bg-secondary/30 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
-            <Button size="sm" className="shrink-0">
-              Find Jobs
+            <Button size="sm" className="shrink-0" onClick={loadPublishedJobs}>
+              Search Jobs
             </Button>
           </div>
         </div>
 
-        {/* Job Listings Sample */}
-        <div className="space-y-3">
-          {[
-            {
-              id: 'j1',
-              title: 'Staff Full-Stack Engineer',
-              company: 'Vercel',
-              location: 'Remote',
-              type: 'Full-time',
-              salary: '$190k - $250k',
-              tags: ['React', 'TypeScript', 'Node.js', 'Next.js'],
-              posted: '1 day ago',
-            },
-            {
-              id: 'j2',
-              title: 'AI Platform Systems Architect',
-              company: 'Scale AI',
-              location: 'San Francisco, CA',
-              type: 'Full-time',
-              salary: '$210k - $280k',
-              tags: ['Python', 'PyTorch', 'FastAPI', 'Distributed Systems'],
-              posted: '2 days ago',
-            },
-            {
-              id: 'j3',
-              title: 'Product Designer (Design Systems)',
-              company: 'Figma',
-              location: 'Remote',
-              type: 'Full-time',
-              salary: '$150k - $190k',
-              tags: ['Figma', 'UI/UX', 'Tokens', 'Design Systems'],
-              posted: '3 days ago',
-            },
-          ].map((job) => (
-            <Card key={job.id} className="hover:border-primary/40 transition">
-              <CardContent className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2.5">
-                    <h3 className="text-base font-bold text-foreground">
-                      {job.title}
-                    </h3>
-                    <Badge variant="secondary" size="sm">{job.type}</Badge>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <Building2 className="w-3.5 h-3.5" /> {job.company}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5" /> {job.location}
-                    </span>
-                    <span className="font-mono text-foreground font-semibold">
-                      {job.salary}
-                    </span>
-                    <span className="text-[10px] font-mono">Posted {job.posted}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {job.tags.map((t) => (
-                      <span
-                        key={t}
-                        className="text-[10px] px-2 py-0.5 rounded-md bg-secondary/70 border border-border/50 text-muted-foreground font-mono"
-                      >
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+        {/* Live Job Listings Stream */}
+        {jobsLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-32 w-full rounded-2xl" />
+            ))}
+          </div>
+        ) : liveJobs.length === 0 ? (
+          <EmptyState
+            icon={<Briefcase className="w-6 h-6 text-primary" />}
+            title="No published jobs found"
+            description="Recruiters have not published any jobs matching your search criteria yet. Check back soon!"
+          />
+        ) : (
+          <div className="space-y-3">
+            {liveJobs.map((job) => {
+              const ws = job.workspaceId as Workspace;
+              return (
+                <Card key={job._id || job.id} className="hover:border-primary/40 transition">
+                  <CardContent className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2.5">
+                        <h3 className="text-base font-bold text-foreground">
+                          {job.title}
+                        </h3>
+                        <Badge variant="secondary" size="sm" className="capitalize">
+                          {job.employmentType.replace('-', ' ')}
+                        </Badge>
+                        <Badge variant="cyan" size="sm">
+                          {job.department}
+                        </Badge>
+                      </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button variant="outline" size="sm" onClick={() => alert(`Viewing details for ${job.title}`)}>
-                    View Details
-                  </Button>
-                  <Button size="sm" onClick={() => alert(`Applying to ${job.title}. Backend application flow connects in Phase 4.`)}>
-                    Apply Now
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1 font-semibold text-foreground">
+                          <Building2 className="w-3.5 h-3.5 text-primary" /> {ws?.companyName || 'Company'}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5" /> {job.location} {job.isRemote && '(Remote)'}
+                        </span>
+                        {job.salary && (
+                          <span className="font-mono text-foreground font-semibold">
+                            ${(job.salary.min / 1000).toFixed(0)}k - ${(job.salary.max / 1000).toFixed(0)}k {job.salary.currency}/yr
+                          </span>
+                        )}
+                        <span className="text-[10px] font-mono">
+                          Screening: {job.screeningWeights.skills}% Skills / {job.screeningWeights.experience}% Exp
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {job.requiredSkills.map((t) => (
+                          <span
+                            key={t}
+                            className="text-[10px] px-2 py-0.5 rounded-md bg-secondary/70 border border-border/50 text-muted-foreground font-mono"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Link to={`/jobs/${job.slug}`}>
+                        <Button variant="outline" size="sm">
+                          View Details
+                        </Button>
+                      </Link>
+                      <Link to={`/jobs/${job.slug}`}>
+                        <Button size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+                          Apply
+                        </Button>
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </div>
     );
   }
 
-  // Default module presentation
+  // Generic Presentation for other applicant modules
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

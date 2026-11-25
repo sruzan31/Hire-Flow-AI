@@ -11,8 +11,8 @@
 | **Phase 0** | **Project setup and architecture** | **COMPLETED** | 2026-11-25 |
 | **Phase 1** | **UI foundation and design system** | **COMPLETED** | 2026-11-25 |
 | **Phase 2** | **Authentication and workspace management** | **COMPLETED** | 2026-11-25 |
-| **Phase 3** | Job creation and management | *PENDING APPROVAL* | — |
-| **Phase 4** | Applicant portal and application submission | *PENDING* | — |
+| **Phase 3** | **Job creation and management** | **COMPLETED** | 2026-11-25 |
+| **Phase 4** | Applicant portal and application submission | *PENDING APPROVAL* | — |
 | **Phase 5** | Resume upload and parsing | *PENDING* | — |
 | **Phase 6** | AI screening and candidate scoring (Gemini) | *PENDING* | — |
 | **Phase 7** | Candidate management and hiring pipeline | *PENDING* | — |
@@ -109,6 +109,36 @@
 - [x] Automated Testing:
   - 13 comprehensive end-to-end integration tests (`server/src/auth.test.ts`) covering recruiter/applicant registration, login, token refresh rotation, workspace updates, invitations, RBAC isolation, password reset, and logout.
   - 100% test pass rate and clean build.
+
+---
+
+### Phase 3: Job Creation and Management (COMPLETED)
+- [x] Database Model & Mongoose Schema:
+  - `Job`: Scoped to `workspaceId` with unique SEO-friendly slug, department, description, responsibilities, required skills, preferred skills, location, remote flag, employment type (`full-time`, `part-time`, `contract`, `internship`, `temporary`), seniority level, min/max experience, education level, and negotiable salary range.
+  - Compound indexes on `{ workspaceId: 1, status: 1, createdAt: -1 }`, `{ status: 1, createdAt: -1 }`, and full-text search index on title, department, skills, and location.
+- [x] Strict Screening Criteria & Weight Validation:
+  - Zod validation strictly enforcing that Gemini screening weights (`skills`, `experience`, `projects`, `education`, `preferredSkills`) must sum to exactly 100%. Rejects any invalid weight combinations with descriptive error messages.
+- [x] Dynamic Application Questions:
+  - Configurable custom screening questions (`text`, `number`, `boolean`, `select`) with required flags and options.
+- [x] Comprehensive Job Lifecycle & CRUD APIs:
+  - `POST /api/jobs`: Create jobs as `draft` or `published`.
+  - `GET /api/jobs`: Filter by status, department, employment type, seniority, remote flag, keyword search, and pagination. Aggregates status counters.
+  - `GET /api/jobs/:jobId`: Detailed job configuration.
+  - `PATCH /api/jobs/:jobId`: Edit role specifications and criteria.
+  - `PATCH /api/jobs/:jobId/status`: Quick status transitions (`draft`, `published`, `paused`, `closed`) with automated `publishedAt` and `closedAt` timestamp management.
+  - `POST /api/jobs/:jobId/duplicate`: Clones existing job to draft with unique slug and resets counters.
+  - `DELETE /api/jobs/:jobId`: Safeguards against accidental deletion of jobs with active applicants.
+- [x] Public Candidate Discovery & Public Job Detail Page:
+  - `GET /api/public/jobs`: Public listing of published jobs with company profile information.
+  - `GET /api/public/jobs/:slugOrId`: Public detail page incrementing `viewsCount` atomically.
+  - `PublicJobPage.tsx` accessible at `/jobs/:jobSlug` with company branding, eligibility criteria, transparent AI screening weight breakdown, and direct application CTA.
+  - `ApplicantModuleShell.tsx`: Live job board connected to real backend database.
+- [x] Recruiter Jobs Management UI (`RecruiterJobsPage.tsx`):
+  - Status tabs (`All`, `Published`, `Draft`, `Paused`, `Closed`) with real database counts.
+  - Multi-tab job creator/editor dialog: Basic Info, Details & Skills, AI Weight Sliders with live 100% total validator, and Application Question builder.
+- [x] Automated Testing:
+  - 10 integration tests in `server/src/job.test.ts` verifying weight validation, job creation, editing, publishing, pausing, duplication, search/filtering, public discovery, and deletion safeguards.
+  - 23/23 tests passing across the entire test suite.
 
 ---
 

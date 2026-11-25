@@ -6,42 +6,104 @@ export interface User {
   name: string;
   role: UserRole;
   avatarUrl?: string;
-  createdAt: string;
+  phone?: string;
+  bio?: string;
+  isEmailVerified: boolean;
+  activeWorkspaceId?: string;
+  createdAt?: string;
 }
 
 export interface Workspace {
   id: string;
+  _id?: string;
   name: string;
   slug: string;
   companyName: string;
   logoUrl?: string;
   website?: string;
-  membersCount: number;
+  industry?: string;
+  companySize?: string;
+  location?: string;
+  plan: 'starter' | 'growth' | 'enterprise';
+  defaultScreeningWeights?: {
+    skills: number;
+    experience: number;
+    projects: number;
+    education: number;
+    preferredSkills: number;
+  };
+}
+
+export type JobStatus = 'draft' | 'published' | 'paused' | 'closed';
+export type EmploymentType =
+  | 'full-time'
+  | 'part-time'
+  | 'contract'
+  | 'internship'
+  | 'temporary';
+export type ExperienceLevel =
+  | 'entry'
+  | 'mid'
+  | 'senior'
+  | 'lead'
+  | 'executive';
+export type EducationLevel =
+  | 'none'
+  | 'high_school'
+  | 'bachelor'
+  | 'master'
+  | 'doctorate';
+
+export interface ApplicationQuestion {
+  id: string;
+  question: string;
+  type: 'text' | 'boolean' | 'select' | 'number';
+  required: boolean;
+  options?: string[];
+}
+
+export interface ScreeningWeights {
+  skills: number;
+  experience: number;
+  projects: number;
+  education: number;
+  preferredSkills: number;
 }
 
 export interface Job {
   id: string;
-  workspaceId: string;
+  _id?: string;
+  workspaceId: string | Workspace;
   title: string;
+  slug: string;
   department: string;
-  location: string;
-  type: 'full-time' | 'part-time' | 'contract' | 'internship' | 'remote';
-  experienceLevel: 'entry' | 'mid' | 'senior' | 'lead' | 'executive';
-  status: 'draft' | 'published' | 'closed';
   description: string;
-  requirements: string[];
-  niceToHave: string[];
-  salaryRange?: { min: number; max: number; currency: string };
+  responsibilities: string[];
+  requiredSkills: string[];
+  preferredSkills: string[];
+  location: string;
+  isRemote: boolean;
+  employmentType: EmploymentType;
+  experienceLevel: ExperienceLevel;
+  yearsExperience: {
+    min: number;
+    max?: number;
+  };
+  educationLevel: EducationLevel;
+  salary?: {
+    min: number;
+    max: number;
+    currency: string;
+    period: 'yearly' | 'monthly' | 'hourly';
+    isNegotiable: boolean;
+  };
+  screeningWeights: ScreeningWeights;
+  applicationQuestions: ApplicationQuestion[];
+  status: JobStatus;
   applicationsCount: number;
+  viewsCount: number;
+  publishedAt?: string;
+  closedAt?: string;
   createdAt: string;
-}
-
-export interface SystemHealth {
-  success: boolean;
-  status: string;
-  timestamp: string;
-  uptimeSeconds: number;
-  database: 'connected' | 'disconnected';
-  version: string;
-  service: string;
+  updatedAt: string;
 }

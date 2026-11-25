@@ -7,6 +7,8 @@ import { env } from './config/env.js';
 import { healthRouter } from './routes/health.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { workspaceRouter } from './routes/workspace.routes.js';
+import { jobRouter } from './routes/job.routes.js';
+import { publicRouter } from './routes/public.routes.js';
 import { notFoundHandler, globalErrorHandler } from './middleware/errorHandler.js';
 
 export function createApp(): Express {
@@ -37,6 +39,8 @@ export function createApp(): Express {
   app.use('/api', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/workspaces', workspaceRouter);
+  app.use('/api/jobs', jobRouter);
+  app.use('/api/public', publicRouter);
 
   // 404 & Global Error Handlers
   app.use(notFoundHandler);

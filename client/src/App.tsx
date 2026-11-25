@@ -8,9 +8,11 @@ import { RegisterPage } from './pages/RegisterPage';
 import { RecruiterLayout } from './layouts/RecruiterLayout';
 import { ApplicantLayout } from './layouts/ApplicantLayout';
 import { RecruiterOverviewPage } from './pages/recruiter/RecruiterOverviewPage';
+import { RecruiterJobsPage } from './pages/recruiter/RecruiterJobsPage';
 import { RecruiterModuleShell } from './pages/recruiter/RecruiterModuleShell';
 import { ApplicantDashboardPage } from './pages/applicant/ApplicantDashboardPage';
 import { ApplicantModuleShell } from './pages/applicant/ApplicantModuleShell';
+import { PublicJobPage } from './pages/public/PublicJobPage';
 
 export function App() {
   return (
@@ -18,10 +20,11 @@ export function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            {/* Public Authentication & Landing Routes */}
+            {/* Public Authentication, Landing & Job Detail Routes */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/jobs/:jobSlug" element={<PublicJobPage />} />
 
             {/* Recruiter Workspace Routes (10 Modules - Protected by RecruiterRoute) */}
             <Route
@@ -34,7 +37,7 @@ export function App() {
             >
               <Route index element={<Navigate to="/recruiter/overview" replace />} />
               <Route path="overview" element={<RecruiterOverviewPage />} />
-              <Route path="jobs" element={<RecruiterModuleShell moduleKey="jobs" />} />
+              <Route path="jobs" element={<RecruiterJobsPage />} />
               <Route path="candidates" element={<RecruiterModuleShell moduleKey="candidates" />} />
               <Route path="applications" element={<RecruiterModuleShell moduleKey="applications" />} />
               <Route path="ai-screening" element={<RecruiterModuleShell moduleKey="ai-screening" />} />
