@@ -13,10 +13,12 @@ import { RecruiterApplicationsPage } from './pages/recruiter/RecruiterApplicatio
 import { RecruiterAiScreeningPage } from './pages/recruiter/RecruiterAiScreeningPage';
 import { RecruiterCandidatesPage } from './pages/recruiter/RecruiterCandidatesPage';
 import { RecruiterPipelinePage } from './pages/recruiter/RecruiterPipelinePage';
+import { RecruiterInterviewsPage } from './pages/recruiter/RecruiterInterviewsPage';
 import { RecruiterModuleShell } from './pages/recruiter/RecruiterModuleShell';
 import { ApplicantDashboardPage } from './pages/applicant/ApplicantDashboardPage';
 import { MyApplicationsPage } from './pages/applicant/MyApplicationsPage';
 import { ApplicantProfilePage } from './pages/applicant/ApplicantProfilePage';
+import { ApplicantNotificationsPage } from './pages/applicant/ApplicantNotificationsPage';
 import { ApplicantModuleShell } from './pages/applicant/ApplicantModuleShell';
 import { PublicJobPage } from './pages/public/PublicJobPage';
 
@@ -48,7 +50,7 @@ export function App() {
               <Route path="applications" element={<RecruiterApplicationsPage />} />
               <Route path="ai-screening" element={<RecruiterAiScreeningPage />} />
               <Route path="pipeline" element={<RecruiterPipelinePage />} />
-              <Route path="interviews" element={<RecruiterModuleShell moduleKey="interviews" />} />
+              <Route path="interviews" element={<RecruiterInterviewsPage />} />
               <Route path="analytics" element={<RecruiterModuleShell moduleKey="analytics" />} />
               <Route path="team" element={<RecruiterModuleShell moduleKey="team" />} />
               <Route path="settings" element={<RecruiterModuleShell moduleKey="settings" />} />
@@ -68,7 +70,7 @@ export function App() {
               <Route path="jobs" element={<ApplicantModuleShell moduleKey="jobs" />} />
               <Route path="applications" element={<MyApplicationsPage />} />
               <Route path="profile" element={<ApplicantProfilePage />} />
-              <Route path="notifications" element={<ApplicantModuleShell moduleKey="notifications" />} />
+              <Route path="notifications" element={<ApplicantNotificationsPage />} />
               <Route path="settings" element={<ApplicantModuleShell moduleKey="settings" />} />
             </Route>
 

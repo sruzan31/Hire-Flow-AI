@@ -273,6 +273,59 @@
 
 ---
 
+### Phase 8: Interview Management & Notification Systems (COMPLETED)
+- [x] Data Models & Mongoose Schemas (`Interview.model.ts` & `Notification.model.ts`):
+  - `Interview`:
+    - Links `applicationId`, `jobId`, `candidateId`, and `workspaceId`.
+    - Round types: `screening`, `technical`, `behavioral`, `system_design`, `culture_fit`, `executive`.
+    - Status lifecycle: `scheduled`, `rescheduled`, `completed`, `cancelled`.
+    - Candidate response tracking: `pending`, `accepted`, `declined`, `reschedule_requested` with candidate notes.
+    - Google Calendar sync status (`synced`, `failed`, `not_connected`) and event ID.
+    - Interviewer feedback array: 1-5 rating scales for Technical Skills, Communication, and Role Suitability; strengths, concerns, written feedback, and recommendation (`strong_hire`, `hire`, `no_hire`, `strong_no_hire`).
+    - Final outcome tracking: `passed`, `failed`, `on_hold` with outcome notes and automatic application stage progression.
+    - Cancellation tracking: reason and cancellation timestamp.
+  - `Notification`:
+    - Target `userId`, workspace scoping, notification types (`application_confirmation`, `shortlist_notification`, `interview_invitation`, `interview_rescheduled`, `interview_cancelled`, `rejection_notification`, `selection_notification`).
+    - Title, message, deep links, read status, and read timestamp.
+    - Complete email delivery audit record (`attempted`, `status`: `delivered` | `failed` | `skipped`, `provider`, `messageId`, `error`, `sentAt`). *Strict adherence: Real failure states recorded without faking.*
+- [x] Services & Integrations:
+  - `calendar.service.ts`: Google Calendar OAuth client, interviewer availability freeBusy check, event creation/patching/cancellation, and deterministic Google Meet URL generation (`https://meet.google.com/xxx-yyyy-zzz`).
+  - `email.service.ts`: Configurable Resend client with test/dev realistic fallback, strict error logging on network/API failure, and branded HTML templates for all 7 lifecycle events with official colors (`#020108`, `#FF6B02`).
+  - `notification.service.ts`: Unified notification dispatcher creating in-app alerts and coordinating email delivery status persistence.
+- [x] RESTful API Endpoints:
+  - `POST /api/interviews/schedule`: Schedules an interview, creates calendar event, logs activity timeline, and dispatches invitation email.
+  - `GET /api/interviews`: Recruiter workspace interviews with filtering by job, candidate, status, round type, date range, and search.
+  - `GET /api/interviews/:interviewId`: Interview detail view with feedback scores and candidate metadata.
+  - `PATCH /api/interviews/:interviewId/reschedule`: Reschedules interview, updates calendar event, resets candidate response to pending, and notifies candidate.
+  - `PATCH /api/interviews/:interviewId/cancel`: Cancels interview with mandatory reason, cancels calendar event, and notifies candidate.
+  - `POST /api/interviews/:interviewId/feedback`: Collects interviewer ratings (1-5), strengths, concerns, and hiring recommendation.
+  - `PATCH /api/interviews/:interviewId/final-outcome`: Records final outcome (`passed`/`failed`/`on_hold`), updates application status to selected or rejected, and dispatches status email.
+  - `GET /api/interviews/candidate/my`: Candidate's personal interview list.
+  - `PATCH /api/interviews/:interviewId/respond`: Candidate accepts, declines, or requests reschedule with proposer note.
+  - `GET /api/notifications`: Retrieves user notifications with pagination and unread filtering.
+  - `GET /api/notifications/unread-count`: Live count of unread notifications.
+  - `PATCH /api/notifications/:notificationId/read`: Marks individual notification as read.
+  - `PATCH /api/notifications/read-all`: Marks all notifications as read for current user.
+- [x] UI & Frontend Experiences:
+  - `RecruiterInterviewsPage.tsx`:
+    - Filter bar (Job, Status, Round Type, Search) and "+ Schedule Interview" action.
+    - Interview cards with Google Meet launcher, calendar sync status pill, candidate response badge, and date/time meta.
+    - Schedule Interview modal with candidate picker, round selector, date/time picker, interviewer multi-select, and instructions.
+    - Submit Feedback drawer with interactive 1-5 star competency rating inputs (Technical, Communication, Role Suitability), recommendation pills, strengths/concerns tags, and written notes.
+    - Reschedule modal and Cancellation with reason dialog.
+    - Final Outcome dialog advancing candidate status in the hiring pipeline.
+  - `ApplicantNotificationsPage.tsx`:
+    - Candidate Hub with tabbed views: "Notifications & Alerts" and "My Scheduled Interviews".
+    - Notification feed with email delivery status pills (`Sent via Resend` / `Dev Logged` / `Delivery Failed`), unread badges, and Mark all read button.
+    - Scheduled Interviews list with Google Meet launch button, date/time meta, and Candidate Response dialog (Accept / Decline / Request Reschedule with note).
+  - `NotificationsPopover.tsx`:
+    - Live integration with `/api/notifications` API endpoint, 30s auto-refresh, unread counter pill, mark-all-as-read, and delivery status metadata.
+- [x] Automated Integration Tests (`server/src/interview.test.ts`):
+  - 12 comprehensive integration tests covering recruiter setup, candidate application, scheduling with Meet link generation, notification delivery audit record, rescheduling, candidate response (accept invitation), workspace interview filtering, interviewer feedback submission with 1-5 ratings, final outcome recording with stage progression, interview cancellation with reason, in-app notification center mark as read and unread counter, applicant security rejection (403), and workspace isolation.
+  - **85/85 tests passing across all 8 backend test suites. 0 build errors across client and server.**
+
+---
+
 ### Key Architectural Decisions
 1. **Monorepo / Workspace Layout**: Client and server are organized as distinct npm workspaces sharing unified root scripts (`npm run dev`, `npm run build`, `npm test`).
 2. **Resume Parsing Strategy**: Hybrid approach using Python's high-fidelity libraries (`PyMuPDF` for vector/layout text in PDFs and `python-docx` for Word documents) via a clean subprocess/IPC boundary, feeding structured text directly into the Node.js Gemini AI screening engine.

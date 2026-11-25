@@ -353,3 +353,102 @@ export interface CandidateEvaluation {
   updatedAt: string;
 }
 
+export type InterviewRoundType =
+  | 'screening'
+  | 'technical'
+  | 'behavioral'
+  | 'system_design'
+  | 'culture_fit'
+  | 'executive';
+
+export type InterviewStatus =
+  | 'scheduled'
+  | 'rescheduled'
+  | 'completed'
+  | 'cancelled';
+
+export type CandidateInterviewResponse =
+  | 'pending'
+  | 'accepted'
+  | 'declined'
+  | 'reschedule_requested';
+
+export type InterviewRecommendation =
+  | 'strong_hire'
+  | 'hire'
+  | 'no_hire'
+  | 'strong_no_hire';
+
+export interface Interviewer {
+  userId: string;
+  name: string;
+  email: string;
+}
+
+export interface InterviewFeedback {
+  _id?: string;
+  interviewerId: string;
+  interviewerName: string;
+  submittedAt: string;
+  ratings: {
+    technicalSkills: number;
+    communication: number;
+    roleSuitability: number;
+  };
+  strengths: string[];
+  concerns: string[];
+  writtenFeedback: string;
+  recommendation: InterviewRecommendation;
+}
+
+export interface Interview {
+  _id: string;
+  id?: string;
+  applicationId: any;
+  jobId: any;
+  candidateId: any;
+  workspaceId: string;
+  title: string;
+  roundType: InterviewRoundType;
+  status: InterviewStatus;
+  scheduledAt: string;
+  durationMinutes: number;
+  meetingLink: string;
+  location?: string;
+  interviewers: Interviewer[];
+  instructions?: string;
+  candidateResponse: CandidateInterviewResponse;
+  candidateResponseNote?: string;
+  calendarEventId?: string;
+  calendarSyncStatus: 'synced' | 'failed' | 'not_connected';
+  feedback: InterviewFeedback[];
+  finalOutcome?: 'passed' | 'failed' | 'on_hold';
+  finalOutcomeNote?: string;
+  cancellationReason?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AppNotification {
+  _id: string;
+  id?: string;
+  userId: string;
+  workspaceId?: string;
+  type: string;
+  title: string;
+  message: string;
+  link?: string;
+  read: boolean;
+  readAt?: string;
+  emailDelivery?: {
+    attempted: boolean;
+    status: 'delivered' | 'failed' | 'skipped' | 'pending';
+    provider?: string;
+    messageId?: string;
+    error?: string;
+    sentAt?: string;
+  };
+  createdAt: string;
+}
+
+
