@@ -78,15 +78,15 @@ export function RecruiterLayout() {
         {/* Brand Header */}
         <div className="h-16 border-b border-border/60 flex items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-3 overflow-hidden">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-0.5 flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/20">
-              <Sparkles className="w-5 h-5 text-white" />
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#FF6B02] via-orange-500 to-amber-400 p-0.5 flex items-center justify-center shrink-0 shadow-md shadow-[#FF6B02]/25">
+              <Sparkles className="w-5 h-5 text-[#020108]" />
             </div>
             {!collapsed && (
               <div className="flex flex-col">
                 <span className="font-extrabold text-sm tracking-tight text-foreground truncate">
                   HIRE FLOW
                 </span>
-                <span className="text-[10px] font-mono text-primary font-semibold">
+                <span className="text-[10px] font-mono text-[#FF6B02] font-semibold">
                   RECRUITER WORKSPACE
                 </span>
               </div>
@@ -110,7 +110,7 @@ export function RecruiterLayout() {
               className="w-full p-2 rounded-xl bg-secondary/50 hover:bg-secondary/70 border border-border/60 flex items-center justify-between transition text-left"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-6 h-6 rounded-md bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+                <div className="w-6 h-6 rounded-md bg-[#FF6B02]/15 text-[#FF6B02] flex items-center justify-center shrink-0">
                   <Building2 className="w-3.5 h-3.5" />
                 </div>
                 <div className="truncate text-left">
@@ -184,8 +184,8 @@ export function RecruiterLayout() {
                   cn(
                     'group relative flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition duration-150 select-none',
                     isActive
-                      ? 'bg-primary text-primary-foreground font-semibold shadow-sm shadow-primary/20'
-                      : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+                      ? 'bg-[#FF6B02] text-[#020108] font-bold shadow-sm shadow-[#FF6B02]/25'
+                      : 'text-[#77717F] hover:bg-[#17141F] hover:text-[#F5F3F7]'
                   )
                 }
               >
@@ -248,7 +248,7 @@ export function RecruiterLayout() {
               <input
                 type="text"
                 placeholder="Search candidates, jobs (Cmd+K)..."
-                className="w-64 pl-9 pr-4 py-1.5 rounded-lg border border-border/80 bg-secondary/30 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:bg-background transition"
+                className="w-64 pl-9 pr-4 py-1.5 rounded-lg border border-[#292532] bg-[#0D0B14] text-xs text-[#F5F3F7] placeholder:text-[#77717F] focus:outline-none focus:border-[#FF6B02] focus:bg-[#17141F] transition"
               />
             </div>
 

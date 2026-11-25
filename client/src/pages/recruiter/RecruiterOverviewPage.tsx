@@ -71,11 +71,11 @@ export function RecruiterOverviewPage() {
   return (
     <div className="space-y-6">
       {/* Top Banner Notice */}
-      <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+      <div className="p-3.5 rounded-xl bg-[#FF6B02]/10 border border-[#FF6B02]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-primary shrink-0" />
+          <Sparkles className="w-4 h-4 text-[#FF6B02] shrink-0" />
           <span className="text-foreground">
-            <strong>Phase 1 UI Foundation:</strong> Interactive presentation shell. Real database synchronization and Gemini screening connect in Phase 2 through 6.
+            <strong>Intelligent ATS Engine:</strong> Precision candidate evaluation, PyMuPDF extraction, and factual Gemini reasoning.
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -128,10 +128,10 @@ export function RecruiterOverviewPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="hover:border-primary/40 transition">
+          <Card className="hover:border-[#FF6B02]/40 transition">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <span className="text-xs font-semibold text-muted-foreground">Active Jobs</span>
-              <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-[#FF6B02]/15 text-[#FF6B02] flex items-center justify-center">
                 <Briefcase className="w-4 h-4" />
               </div>
             </CardHeader>
@@ -143,10 +143,10 @@ export function RecruiterOverviewPage() {
             </CardContent>
           </Card>
 
-          <Card className="hover:border-primary/40 transition">
+          <Card className="hover:border-[#FF6B02]/40 transition">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <span className="text-xs font-semibold text-muted-foreground">Total Candidates</span>
-              <div className="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-[#FF8A33]/15 text-[#FF8A33] flex items-center justify-center">
                 <Users className="w-4 h-4" />
               </div>
             </CardHeader>
@@ -158,10 +158,10 @@ export function RecruiterOverviewPage() {
             </CardContent>
           </Card>
 
-          <Card className="hover:border-primary/40 transition">
+          <Card className="hover:border-[#FF6B02]/40 transition">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <span className="text-xs font-semibold text-muted-foreground">AI Screened</span>
-              <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
                 <Sparkles className="w-4 h-4" />
               </div>
             </CardHeader>
@@ -173,10 +173,10 @@ export function RecruiterOverviewPage() {
             </CardContent>
           </Card>
 
-          <Card className="hover:border-primary/40 transition">
+          <Card className="hover:border-[#FF6B02]/40 transition">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <span className="text-xs font-semibold text-muted-foreground">Avg Time to Hire</span>
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
                 <Clock className="w-4 h-4" />
               </div>
             </CardHeader>

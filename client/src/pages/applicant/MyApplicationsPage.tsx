@@ -217,7 +217,7 @@ export function MyApplicationsPage() {
                       {/* Progress bar line */}
                       <div className="w-full h-1.5 rounded-full bg-secondary overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-primary transition-all duration-300"
+                          className="h-full rounded-full bg-gradient-to-r from-amber-400 to-[#FF6B02] transition-all duration-300"
                           style={{
                             width: `${Math.min(100, Math.max(10, ((currentStageIdx + 1) / stages.length) * 100))}%`,
                           }}

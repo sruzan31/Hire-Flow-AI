@@ -54,8 +54,8 @@ export function RegisterPage() {
       {/* Top Navbar */}
       <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-2">
         <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-0.5 flex items-center justify-center shadow-md shadow-indigo-500/20">
-            <Sparkles className="w-4 h-4 text-white" />
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#FF6B02] via-orange-500 to-amber-400 p-0.5 flex items-center justify-center shadow-md shadow-[#FF6B02]/25">
+            <Sparkles className="w-4 h-4 text-[#020108]" />
           </div>
           <span className="font-extrabold text-sm tracking-tight text-foreground">
             HIRE FLOW AI
@@ -92,11 +92,11 @@ export function RegisterPage() {
               onClick={() => setRole('recruiter')}
               className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition ${
                 role === 'recruiter'
-                  ? 'bg-card text-foreground shadow-sm border border-border/80'
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'bg-[#FF6B02]/15 text-[#FF6B02] border border-[#FF6B02]/30 shadow-sm'
+                  : 'text-[#77717F] hover:text-[#F5F3F7]'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#FF6B02]" />
               <span>Hiring Manager</span>
             </button>
             <button
@@ -104,11 +104,11 @@ export function RegisterPage() {
               onClick={() => setRole('applicant')}
               className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition ${
                 role === 'applicant'
-                  ? 'bg-card text-foreground shadow-sm border border-border/80'
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'bg-[#FF6B02]/15 text-[#FF6B02] border border-[#FF6B02]/30 shadow-sm'
+                  : 'text-[#77717F] hover:text-[#F5F3F7]'
               }`}
             >
-              <User className="w-3.5 h-3.5 text-cyan-400" />
+              <User className="w-3.5 h-3.5 text-[#FF6B02]" />
               <span>Job Seeker</span>
             </button>
           </div>

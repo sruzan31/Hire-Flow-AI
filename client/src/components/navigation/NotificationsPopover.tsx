@@ -87,13 +87,13 @@ export function NotificationsPopover() {
   const getIcon = (type: NotificationItem['type']) => {
     switch (type) {
       case 'ai':
-        return <Sparkles className="w-4 h-4 text-cyan-400" />;
+        return <Sparkles className="w-4 h-4 text-[#FF6B02]" />;
       case 'candidate':
         return <UserCheck className="w-4 h-4 text-emerald-400" />;
       case 'interview':
-        return <Calendar className="w-4 h-4 text-indigo-400" />;
+        return <Calendar className="w-4 h-4 text-[#FF8A33]" />;
       case 'job':
-        return <Briefcase className="w-4 h-4 text-purple-400" />;
+        return <Briefcase className="w-4 h-4 text-amber-400" />;
     }
   };
 
@@ -109,8 +109,8 @@ export function NotificationsPopover() {
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
           <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF6B02] opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FF6B02]"></span>
           </span>
         )}
       </Button>
@@ -122,7 +122,7 @@ export function NotificationsPopover() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-border/80 bg-card p-4 shadow-2xl z-50 text-card-foreground"
+            className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[#292532] bg-[#17141F] p-4 shadow-2xl shadow-black/80 z-50 text-[#F5F3F7]"
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-border/60">

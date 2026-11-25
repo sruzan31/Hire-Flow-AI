@@ -61,7 +61,7 @@ export function Dialog({
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className={cn(
-              'relative z-10 w-full rounded-2xl border border-border/80 bg-card p-6 shadow-2xl text-card-foreground',
+              'relative z-10 w-full rounded-2xl border border-[#292532] bg-[#17141F] p-6 shadow-2xl shadow-black/80 text-[#F5F3F7]',
               maxW[maxWidth],
               className
             )}
@@ -81,7 +81,7 @@ export function Dialog({
               </div>
               <button
                 onClick={onClose}
-                className="rounded-lg p-1 text-muted-foreground hover:bg-secondary hover:text-foreground transition"
+                className="rounded-lg p-1 text-[#77717F] hover:bg-[#0D0B14] hover:text-[#FF6B02] transition"
               >
                 <X className="w-4 h-4" />
               </button>

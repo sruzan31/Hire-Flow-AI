@@ -24,14 +24,14 @@ export function LandingPage() {
       <header className="border-b border-border/70 backdrop-blur-md sticky top-0 z-50 bg-background/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-0.5 flex items-center justify-center shadow-lg shadow-indigo-500/25">
-              <Sparkles className="w-5 h-5 text-white" />
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#FF6B02] via-orange-500 to-amber-400 p-0.5 flex items-center justify-center shadow-lg shadow-[#FF6B02]/25">
+              <Sparkles className="w-5 h-5 text-[#020108]" />
             </div>
             <div className="flex flex-col">
               <span className="font-extrabold text-base tracking-tight text-foreground">
                 HIRE FLOW AI
               </span>
-              <span className="text-[9px] font-mono text-cyan-400 tracking-wider font-semibold">
+              <span className="text-[9px] font-mono text-[#FF6B02] tracking-wider font-semibold">
                 INTELLIGENT ATS
               </span>
             </div>
@@ -60,19 +60,19 @@ export function LandingPage() {
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-20 pb-24 md:pt-28 md:pb-32">
         {/* Subtle radial glow background */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-indigo-600/10 blur-[130px] rounded-full pointer-events-none" />
-        <div className="absolute top-1/3 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[250px] bg-cyan-500/10 blur-[110px] rounded-full pointer-events-none" />
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-[#FF6B02]/12 blur-[130px] rounded-full pointer-events-none" />
+        <div className="absolute top-1/3 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[250px] bg-orange-600/8 blur-[110px] rounded-full pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/80 border border-border/80 text-foreground text-xs font-medium mb-6 shadow-sm"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#17141F] border border-[#292532] text-foreground text-xs font-medium mb-6 shadow-sm"
           >
-            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+            <Sparkles className="w-3.5 h-3.5 text-[#FF6B02]" />
             <span className="text-muted-foreground">Next-Gen ATS powered by</span>
-            <span className="font-semibold text-primary">Google Gemini AI</span>
+            <span className="font-semibold text-[#FF6B02]">Google Gemini AI</span>
             <Badge variant="cyan" size="sm">v1.0</Badge>
           </motion.div>
 
@@ -83,7 +83,7 @@ export function LandingPage() {
             className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-foreground leading-[1.1] max-w-4xl mx-auto mb-6"
           >
             Precision Hiring, Powered by{' '}
-            <span className="bg-gradient-to-r from-indigo-400 via-cyan-400 to-emerald-400 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-orange-400 via-[#FF6B02] to-amber-300 bg-clip-text text-transparent">
               Factual AI Reasoning
             </span>
           </motion.h1>
@@ -112,7 +112,7 @@ export function LandingPage() {
             </Link>
             <Link to="/applicant/jobs">
               <Button variant="outline" size="lg">
-                <Search className="w-4 h-4 mr-1.5 text-cyan-400" />
+                <Search className="w-4 h-4 mr-1.5 text-[#FF6B02]" />
                 <span>Explore Open Jobs</span>
               </Button>
             </Link>
@@ -164,7 +164,7 @@ export function LandingPage() {
             {/* Card 1 */}
             <div className="p-6 rounded-2xl bg-card border border-border/80 shadow-sm flex flex-col justify-between hover:border-primary/40 transition">
               <div>
-                <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center mb-5">
+                <div className="w-12 h-12 rounded-xl bg-[#FF6B02]/10 border border-[#FF6B02]/20 text-[#FF6B02] flex items-center justify-center mb-5">
                   <Brain className="w-6 h-6" />
                 </div>
                 <h3 className="text-base font-bold text-foreground mb-2">
@@ -174,7 +174,7 @@ export function LandingPage() {
                   Extracts verified candidate experience, skills, education, and portfolio projects using PyMuPDF and computes custom weighted match scores.
                 </p>
               </div>
-              <div className="pt-4 border-t border-border/40 flex items-center gap-2 text-xs text-cyan-400 font-semibold">
+              <div className="pt-4 border-t border-border/40 flex items-center gap-2 text-xs text-[#FF6B02] font-semibold">
                 <CheckCircle2 className="w-4 h-4" /> Zero-Hallucination Guardrails
               </div>
             </div>
@@ -182,7 +182,7 @@ export function LandingPage() {
             {/* Card 2 */}
             <div className="p-6 rounded-2xl bg-card border border-border/80 shadow-sm flex flex-col justify-between hover:border-primary/40 transition">
               <div>
-                <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mb-5">
+                <div className="w-12 h-12 rounded-xl bg-[#FF6B02]/10 border border-[#FF6B02]/20 text-[#FF6B02] flex items-center justify-center mb-5">
                   <GitPullRequest className="w-6 h-6" />
                 </div>
                 <h3 className="text-base font-bold text-foreground mb-2">
@@ -192,7 +192,7 @@ export function LandingPage() {
                   Drag and drop candidates across Applied, Screening, Shortlisted, Interview, and Offer stages with audit activity logs.
                 </p>
               </div>
-              <div className="pt-4 border-t border-border/40 flex items-center gap-2 text-xs text-indigo-400 font-semibold">
+              <div className="pt-4 border-t border-border/40 flex items-center gap-2 text-xs text-[#FF6B02] font-semibold">
                 <CheckCircle2 className="w-4 h-4" /> Real-Time Stage Synchronization
               </div>
             </div>

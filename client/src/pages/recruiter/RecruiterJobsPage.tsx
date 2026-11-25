@@ -474,7 +474,7 @@ export function RecruiterJobsPage() {
                     {job.status === 'published' ? (
                       <Link to={`/jobs/${job.slug}`} target="_blank">
                         <Button variant="ghost" size="icon" title="View Public Page">
-                          <ExternalLink className="w-4 h-4 text-cyan-400" />
+                          <ExternalLink className="w-4 h-4 text-[#FF6B02]" />
                         </Button>
                       </Link>
                     ) : null}
@@ -746,7 +746,7 @@ export function RecruiterJobsPage() {
             <div className="space-y-4">
               <div className="p-3 rounded-xl bg-secondary/50 border border-border/60 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-cyan-400" />
+                  <Sparkles className="w-4 h-4 text-[#FF6B02]" />
                   <div>
                     <h4 className="text-xs font-bold text-foreground">
                       Gemini Evaluation Weight Balancer

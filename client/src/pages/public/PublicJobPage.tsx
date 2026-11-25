@@ -103,14 +103,14 @@ export function PublicJobPage() {
       <header className="border-b border-border/80 bg-background/80 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-0.5 flex items-center justify-center shadow-md shadow-indigo-500/20">
-              <Sparkles className="w-4 h-4 text-white" />
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#FF6B02] via-orange-500 to-amber-400 p-0.5 flex items-center justify-center shadow-md shadow-[#FF6B02]/25">
+              <Sparkles className="w-4 h-4 text-[#020108]" />
             </div>
             <div className="flex flex-col">
               <span className="font-extrabold text-sm tracking-tight text-foreground">
                 HIRE FLOW AI
               </span>
-              <span className="text-[9px] font-mono text-cyan-400 font-semibold">
+              <span className="text-[9px] font-mono text-[#FF6B02] font-semibold">
                 CAREERS
               </span>
             </div>
@@ -265,7 +265,7 @@ export function PublicJobPage() {
             <Card>
               <CardContent className="p-5 space-y-4">
                 <div className="flex items-center gap-2 pb-3 border-b border-border/60">
-                  <Sparkles className="w-4 h-4 text-cyan-400" />
+                  <Sparkles className="w-4 h-4 text-[#FF6B02]" />
                   <h4 className="text-xs font-bold text-foreground">
                     Transparent Evaluation Criteria
                   </h4>

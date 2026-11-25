@@ -72,7 +72,7 @@ export function ApplicantDashboardPage() {
       {/* Welcome Banner */}
       <div className="p-6 rounded-2xl bg-gradient-to-r from-card via-card to-primary/10 border border-border/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 text-[11px] font-mono mb-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FF6B02]/15 text-[#FF6B02] border border-[#FF6B02]/30 text-[11px] font-mono mb-2">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Applicant Career Dashboard</span>
           </div>
@@ -92,7 +92,7 @@ export function ApplicantDashboardPage() {
           </div>
           <div className="w-full h-2 rounded-full bg-secondary overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500"
+              className="h-full rounded-full bg-gradient-to-r from-orange-500 to-[#FF6B02]"
               style={{ width: `${profileComplete}%` }}
             />
           </div>

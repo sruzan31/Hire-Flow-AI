@@ -30,16 +30,16 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variants = {
       primary:
-        'bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm shadow-primary/25 border border-primary/20',
+        'bg-[#FF6B02] text-[#020108] font-bold hover:bg-[#FF7A1A] shadow-sm shadow-[#FF6B02]/25 hover:shadow-[0_0_20px_rgba(255,107,2,0.35)] border border-[#FF6B02]',
       secondary:
-        'bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border/50',
+        'bg-[#FF6B02]/5 text-[#F5F3F7] font-semibold border border-[#FF6B02]/40 hover:border-[#FF6B02] hover:bg-[#FF6B02]/15 hover:shadow-[0_0_15px_rgba(255,107,2,0.2)]',
       outline:
-        'border border-border/80 bg-background/50 hover:bg-secondary/60 hover:text-foreground text-muted-foreground',
+        'border border-[#292532] bg-[#0D0B14]/80 text-[#F5F3F7] hover:border-[#FF6B02]/60 hover:bg-[#17141F] hover:text-[#FF6B02]',
       ghost:
-        'hover:bg-secondary/70 hover:text-foreground text-muted-foreground',
+        'hover:bg-[#17141F] hover:text-[#FF6B02] text-[#77717F]',
       destructive:
-        'bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm shadow-destructive/20',
-      link: 'text-primary underline-offset-4 hover:underline p-0 h-auto',
+        'bg-rose-500/10 text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 shadow-sm shadow-rose-500/20',
+      link: 'text-[#FF6B02] underline-offset-4 hover:underline p-0 h-auto',
     };
 
     const sizes = {
