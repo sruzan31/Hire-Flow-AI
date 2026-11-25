@@ -91,6 +91,23 @@ npm run dev:client   # Starts frontend on http://localhost:5173
 
 ---
 
+## Model Context Protocol (MCP) Server
+
+HireFlow AI includes a secure, enterprise-ready **Model Context Protocol (MCP)** server providing structured tools for authorized AI clients (Claude Desktop, Cursor, Antigravity, and autonomous recruitment agents):
+- `list_jobs`: List active jobs scoped to workspace.
+- `get_job_details`: Full specifications and screening criteria.
+- `search_candidates`: Multi-parameter skill, stage, and experience candidate search.
+- `get_candidate_profile`: Sanitized candidate career and background details.
+- `get_screening_results`: Gemini AI match scores and verified strengths.
+- `get_application_status`: Real-time application stage and timeline history.
+- `get_hiring_pipeline`: Stage rosters and pipeline distribution.
+- `get_recruitment_analytics`: Recruitment funnel and time-to-hire metrics.
+
+All tools enforce strict multi-tenant workspace isolation, read-only guarantees, rate limiting (60 req/min), confidential note shielding, and immutable audit logging.
+- **MCP Documentation:** [MCP.md](file:///Users/ksruzanroy/Desktop/Hire%20Flow%20AI/docs/MCP.md)
+
+---
+
 ## Production Deployment
 
 HireFlow AI is designed for seamless deployment across modern cloud platforms:

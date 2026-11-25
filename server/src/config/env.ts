@@ -29,6 +29,9 @@ const envSchema = z.object({
   AWS_SECRET_ACCESS_KEY: z.string().optional().default(''),
   AWS_REGION: z.string().optional().default('us-east-1'),
   AWS_S3_BUCKET: z.string().optional().default(''),
+  // Model Context Protocol (MCP) server configuration
+  MCP_ENABLED: z.string().transform((v) => v === 'true' || v === '1').default('true'),
+  MCP_API_KEY: z.string().optional().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);
