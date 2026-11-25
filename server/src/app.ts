@@ -3,12 +3,15 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
+import path from 'path';
 import { env } from './config/env.js';
 import { healthRouter } from './routes/health.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { workspaceRouter } from './routes/workspace.routes.js';
 import { jobRouter } from './routes/job.routes.js';
 import { publicRouter } from './routes/public.routes.js';
+import { applicationRouter } from './routes/application.routes.js';
+import { candidateProfileRouter } from './routes/candidateProfile.routes.js';
 import { notFoundHandler, globalErrorHandler } from './middleware/errorHandler.js';
 
 export function createApp(): Express {
@@ -30,6 +33,10 @@ export function createApp(): Express {
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use(cookieParser(env.COOKIE_SECRET));
 
+  // Serve static files for uploaded resumes
+  const uploadDir = path.resolve(process.cwd(), 'uploads');
+  app.use('/uploads', express.static(uploadDir));
+
   // Logging
   if (env.NODE_ENV !== 'test') {
     app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
@@ -41,6 +48,8 @@ export function createApp(): Express {
   app.use('/api/workspaces', workspaceRouter);
   app.use('/api/jobs', jobRouter);
   app.use('/api/public', publicRouter);
+  app.use('/api/applications', applicationRouter);
+  app.use('/api/candidate', candidateProfileRouter);
 
   // 404 & Global Error Handlers
   app.use(notFoundHandler);

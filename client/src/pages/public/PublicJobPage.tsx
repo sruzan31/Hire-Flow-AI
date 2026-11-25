@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Card, CardContent } from '@/components/ui/Card';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { ApplyJobModal } from '@/components/applicant/ApplyJobModal';
 import { api } from '@/services/api';
 import { Job, Workspace } from '@/types';
 
@@ -24,6 +25,7 @@ export function PublicJobPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [applyModalOpen, setApplyModalOpen] = useState(false);
 
   useEffect(() => {
     async function loadJob() {
@@ -124,11 +126,13 @@ export function PublicJobPage() {
             >
               {copied ? 'Copied' : 'Share'}
             </Button>
-            <Link to={`/applicant/jobs`}>
-              <Button size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
-                Apply Now
-              </Button>
-            </Link>
+            <Button
+              size="sm"
+              rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+              onClick={() => setApplyModalOpen(true)}
+            >
+              Apply Now
+            </Button>
           </div>
         </div>
       </header>
@@ -164,11 +168,13 @@ export function PublicJobPage() {
               </div>
             </div>
 
-            <Link to={`/applicant/jobs`}>
-              <Button size="lg" className="w-full sm:w-auto shadow-md shadow-primary/20">
-                Apply for this Position
-              </Button>
-            </Link>
+            <Button
+              size="lg"
+              className="w-full sm:w-auto shadow-md shadow-primary/20"
+              onClick={() => setApplyModalOpen(true)}
+            >
+              Apply for this Position
+            </Button>
           </div>
 
           {/* Quick Details Badges */}
@@ -293,17 +299,27 @@ export function PublicJobPage() {
                 </div>
 
                 <div className="pt-3 border-t border-border/40">
-                  <Link to="/applicant/jobs">
-                    <Button size="sm" className="w-full">
-                      Apply Now
-                    </Button>
-                  </Link>
+                  <Button
+                    size="sm"
+                    className="w-full"
+                    onClick={() => setApplyModalOpen(true)}
+                  >
+                    Apply Now
+                  </Button>
                 </div>
               </CardContent>
             </Card>
           </div>
         </div>
       </main>
+
+      {/* Apply Job Modal */}
+      <ApplyJobModal
+        job={job}
+        open={applyModalOpen}
+        onClose={() => setApplyModalOpen(false)}
+        onSuccess={() => setApplyModalOpen(false)}
+      />
 
       {/* Public Footer */}
       <footer className="border-t border-border/60 py-8 text-center text-xs text-muted-foreground bg-secondary/10 mt-12">

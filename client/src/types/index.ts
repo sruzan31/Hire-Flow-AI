@@ -107,3 +107,99 @@ export interface Job {
   createdAt: string;
   updatedAt: string;
 }
+
+export type ApplicationStage =
+  | 'applied'
+  | 'screening'
+  | 'shortlisted'
+  | 'interview'
+  | 'selected'
+  | 'rejected'
+  | 'withdrawn';
+
+export interface CustomAnswer {
+  questionId: string;
+  question: string;
+  answer: string | number | boolean;
+}
+
+export interface StatusTimelineItem {
+  stage: ApplicationStage;
+  timestamp: string;
+  note?: string;
+}
+
+export interface InternalNote {
+  _id?: string;
+  authorId: string;
+  authorName: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface Application {
+  id: string;
+  _id?: string;
+  jobId: string | Job;
+  workspaceId: string | Workspace;
+  candidateId: string | User;
+  candidateName: string;
+  candidateEmail: string;
+  candidatePhone?: string;
+  resumeUrl: string;
+  resumeFilename: string;
+  skills: string[];
+  experienceYears?: number;
+  portfolioUrl?: string;
+  linkedInUrl?: string;
+  gitHubUrl?: string;
+  education?: {
+    degree?: string;
+    institution?: string;
+    fieldOfStudy?: string;
+    graduationYear?: number;
+  };
+  customAnswers: CustomAnswer[];
+  status: ApplicationStage;
+  statusTimeline: StatusTimelineItem[];
+  internalNotes?: InternalNote[];
+  aiScore?: number;
+  aiRecommendation?: string;
+  submittedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CandidateExperience {
+  title: string;
+  company: string;
+  location?: string;
+  startDate?: string;
+  endDate?: string;
+  current?: boolean;
+  description?: string;
+}
+
+export interface CandidateEducation {
+  institution: string;
+  degree: string;
+  fieldOfStudy?: string;
+  graduationYear?: number;
+}
+
+export interface CandidateProfile {
+  id?: string;
+  userId: string;
+  headline?: string;
+  summary?: string;
+  phone?: string;
+  location?: string;
+  portfolioUrl?: string;
+  linkedInUrl?: string;
+  gitHubUrl?: string;
+  skills: string[];
+  experience: CandidateExperience[];
+  education: CandidateEducation[];
+  resumeUrl?: string;
+  resumeFilename?: string;
+}

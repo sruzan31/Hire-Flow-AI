@@ -12,7 +12,7 @@
 | **Phase 1** | **UI foundation and design system** | **COMPLETED** | 2026-11-25 |
 | **Phase 2** | **Authentication and workspace management** | **COMPLETED** | 2026-11-25 |
 | **Phase 3** | **Job creation and management** | **COMPLETED** | 2026-11-25 |
-| **Phase 4** | Applicant portal and application submission | *PENDING APPROVAL* | — |
+| **Phase 4** | **Applicant portal and application submission** | **COMPLETED** | 2026-11-25 |
 | **Phase 5** | Resume upload and parsing | *PENDING* | — |
 | **Phase 6** | AI screening and candidate scoring (Gemini) | *PENDING* | — |
 | **Phase 7** | Candidate management and hiring pipeline | *PENDING* | — |
@@ -139,6 +139,36 @@
 - [x] Automated Testing:
   - 10 integration tests in `server/src/job.test.ts` verifying weight validation, job creation, editing, publishing, pausing, duplication, search/filtering, public discovery, and deletion safeguards.
   - 23/23 tests passing across the entire test suite.
+
+---
+
+### Phase 4: Applicant Portal and Application Submission (COMPLETED)
+- [x] Database Models & Mongoose Schemas:
+  - `Application`: Scoped to `workspaceId`, `jobId`, and `candidateId` with unique compound index `{ jobId: 1, candidateId: 1 }` preventing duplicate submissions. Includes `candidateName`, `candidateEmail`, `candidatePhone`, `resumeUrl`, `resumeFilename`, `skills`, `experienceYears`, professional links, `education`, `customAnswers`, status timeline with transition history, and `internalNotes` (strictly hidden from candidate queries via `.select('-internalNotes')`).
+  - `CandidateProfile`: Candidate profile database record containing `userId`, headline, summary, contact details, parsed skills, structured work experience array, education history, portfolio links, and master resume URL.
+- [x] File Upload Pipeline:
+  - Multer disk storage handler in `server/src/utils/upload.ts` with strict PDF/DOCX MIME type and 10MB file size limits, saving to `uploads/resumes/` with sanitized timestamped filenames.
+  - Express static endpoint mounted at `/uploads` serving uploaded candidate resumes securely.
+- [x] Application Lifecycle & Privacy-Preserving REST APIs:
+  - `POST /api/applications/upload-resume`: Standalone resume upload endpoint returning accessible file URL and metadata.
+  - `POST /api/applications/submit`: Validates that the job exists and is published, checks required custom application questions, enforces single submission per job, updates candidate profile, increments `applicationsCount` on the job, and logs timeline event. Supports both authenticated applicants and new applicants with automatic account resolution.
+  - `GET /api/applications/my`: Candidate's personal application history showing real-time stage tracking and timeline, with internal recruiter notes strictly excluded.
+  - `GET /api/applications/my/:applicationId`: Detailed view of a single applicant application.
+  - `POST /api/applications/my/:applicationId/withdraw`: Candidate self-service withdrawal with status update to `withdrawn`.
+  - `GET /api/applications/recruiter`: Recruiter workspace inbox with filtering by job ID, stage status, full-text candidate search, pagination, and aggregate stage statistics (`all`, `applied`, `screening`, `shortlisted`, `interview`, `selected`, `rejected`).
+  - `GET /api/applications/recruiter/:applicationId`: Full application details including internal notes and recruiter timeline.
+  - `PATCH /api/applications/recruiter/:applicationId/stage`: Recruiter stage transition updater (`applied` -> `screening` -> `shortlisted` -> `interview` -> `selected` / `rejected`) with stage audit history.
+  - `POST /api/applications/recruiter/:applicationId/notes`: Internal confidential recruiter notes with author identity and timestamps.
+  - `GET /api/candidate/profile` & `PATCH /api/candidate/profile`: Candidate self-service profile management for headline, summary, links, skills, work experience, and education.
+- [x] Frontend Implementation & UI Components:
+  - `ApplyJobModal.tsx`: Comprehensive application modal featuring real-time resume file upload, contact information, skills, education, professional links, and dynamic custom questions defined by the recruiter.
+  - `PublicJobPage.tsx`: Connected "Apply for this Position" and "Apply Now" buttons to open `ApplyJobModal` directly on the public job posting.
+  - `MyApplicationsPage.tsx`: Candidate application tracker featuring real-time status badges, 5-stage visual progression roadmap (`Applied` -> `Screening` -> `Shortlisted` -> `Interview` -> `Selected`), withdrawal dialog, and answer viewer.
+  - `ApplicantProfilePage.tsx`: Candidate profile editor with resume upload and preview, personal details, skills tags, and dynamic work experience and education list builders.
+  - `RecruiterApplicationsPage.tsx`: Workspace recruiter application inbox featuring status tabs with live counts, job filters, candidate search, candidate detail modal, stage progression updater, resume viewer, and confidential internal team notes feed.
+- [x] Automated Testing:
+  - 12 comprehensive integration tests in `server/src/application.test.ts` verifying resume upload, application submission, duplicate prevention, dynamic question validation, privacy boundaries (internal notes exclusion), candidate withdrawal, recruiter stage transitions, and internal note addition.
+  - 35/35 tests passing across 4 test suites. Zero TypeScript or Vite compilation errors.
 
 ---
 
