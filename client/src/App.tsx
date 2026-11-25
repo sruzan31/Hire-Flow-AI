@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
+import { AuthProvider } from './context/AuthContext';
+import { RecruiterRoute, ApplicantRoute } from './components/auth/ProtectedRoutes';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -13,43 +15,59 @@ import { ApplicantModuleShell } from './pages/applicant/ApplicantModuleShell';
 export function App() {
   return (
     <ThemeProvider>
-      <BrowserRouter>
-        <Routes>
-          {/* Public Authentication & Landing Routes */}
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Public Authentication & Landing Routes */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
 
-          {/* Recruiter Workspace Routes (10 Modules) */}
-          <Route path="/recruiter" element={<RecruiterLayout />}>
-            <Route index element={<Navigate to="/recruiter/overview" replace />} />
-            <Route path="overview" element={<RecruiterOverviewPage />} />
-            <Route path="jobs" element={<RecruiterModuleShell moduleKey="jobs" />} />
-            <Route path="candidates" element={<RecruiterModuleShell moduleKey="candidates" />} />
-            <Route path="applications" element={<RecruiterModuleShell moduleKey="applications" />} />
-            <Route path="ai-screening" element={<RecruiterModuleShell moduleKey="ai-screening" />} />
-            <Route path="pipeline" element={<RecruiterModuleShell moduleKey="pipeline" />} />
-            <Route path="interviews" element={<RecruiterModuleShell moduleKey="interviews" />} />
-            <Route path="analytics" element={<RecruiterModuleShell moduleKey="analytics" />} />
-            <Route path="team" element={<RecruiterModuleShell moduleKey="team" />} />
-            <Route path="settings" element={<RecruiterModuleShell moduleKey="settings" />} />
-          </Route>
+            {/* Recruiter Workspace Routes (10 Modules - Protected by RecruiterRoute) */}
+            <Route
+              path="/recruiter"
+              element={
+                <RecruiterRoute>
+                  <RecruiterLayout />
+                </RecruiterRoute>
+              }
+            >
+              <Route index element={<Navigate to="/recruiter/overview" replace />} />
+              <Route path="overview" element={<RecruiterOverviewPage />} />
+              <Route path="jobs" element={<RecruiterModuleShell moduleKey="jobs" />} />
+              <Route path="candidates" element={<RecruiterModuleShell moduleKey="candidates" />} />
+              <Route path="applications" element={<RecruiterModuleShell moduleKey="applications" />} />
+              <Route path="ai-screening" element={<RecruiterModuleShell moduleKey="ai-screening" />} />
+              <Route path="pipeline" element={<RecruiterModuleShell moduleKey="pipeline" />} />
+              <Route path="interviews" element={<RecruiterModuleShell moduleKey="interviews" />} />
+              <Route path="analytics" element={<RecruiterModuleShell moduleKey="analytics" />} />
+              <Route path="team" element={<RecruiterModuleShell moduleKey="team" />} />
+              <Route path="settings" element={<RecruiterModuleShell moduleKey="settings" />} />
+            </Route>
 
-          {/* Applicant Portal Routes (6 Modules) */}
-          <Route path="/applicant" element={<ApplicantLayout />}>
-            <Route index element={<Navigate to="/applicant/dashboard" replace />} />
-            <Route path="dashboard" element={<ApplicantDashboardPage />} />
-            <Route path="jobs" element={<ApplicantModuleShell moduleKey="jobs" />} />
-            <Route path="applications" element={<ApplicantModuleShell moduleKey="applications" />} />
-            <Route path="profile" element={<ApplicantModuleShell moduleKey="profile" />} />
-            <Route path="notifications" element={<ApplicantModuleShell moduleKey="notifications" />} />
-            <Route path="settings" element={<ApplicantModuleShell moduleKey="settings" />} />
-          </Route>
+            {/* Applicant Portal Routes (6 Modules - Protected by ApplicantRoute) */}
+            <Route
+              path="/applicant"
+              element={
+                <ApplicantRoute>
+                  <ApplicantLayout />
+                </ApplicantRoute>
+              }
+            >
+              <Route index element={<Navigate to="/applicant/dashboard" replace />} />
+              <Route path="dashboard" element={<ApplicantDashboardPage />} />
+              <Route path="jobs" element={<ApplicantModuleShell moduleKey="jobs" />} />
+              <Route path="applications" element={<ApplicantModuleShell moduleKey="applications" />} />
+              <Route path="profile" element={<ApplicantModuleShell moduleKey="profile" />} />
+              <Route path="notifications" element={<ApplicantModuleShell moduleKey="notifications" />} />
+              <Route path="settings" element={<ApplicantModuleShell moduleKey="settings" />} />
+            </Route>
 
-          {/* Fallback to Home */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
+            {/* Fallback to Home */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

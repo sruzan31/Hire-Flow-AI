@@ -1,27 +1,44 @@
 import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
 import { env } from './env.js';
 
 let isConnected = false;
+let mongodInstance: MongoMemoryServer | null = null;
 
 export async function connectDB(): Promise<void> {
   if (isConnected) {
     return;
   }
 
+  // 1. First attempt to connect to specified MONGODB_URI
   try {
     const conn = await mongoose.connect(env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: 2000,
     });
     isConnected = true;
     console.log(`✅ MongoDB Connected: ${conn.connection.host}/${conn.connection.name}`);
-  } catch (error) {
-    console.warn(`⚠️ MongoDB connection error: ${(error as Error).message}`);
-    console.warn('ℹ️ Ensure MongoDB is running locally or provide a valid MONGODB_URI in .env');
-    // In dev mode, we let the server start so healthcheck & non-DB endpoints work,
-    // but log a clear diagnostic warning.
+    return;
+  } catch (initialErr) {
+    // If we're in production, abort on database connection error
     if (env.NODE_ENV === 'production') {
+      console.error(`❌ Production MongoDB connection failed: ${(initialErr as Error).message}`);
       process.exit(1);
     }
+
+    console.warn(`⚠️ Primary MongoDB unavailable at ${env.MONGODB_URI}.`);
+    console.log(`🚀 Starting in-memory MongoDB instance for development & testing...`);
+  }
+
+  // 2. In dev/test, fallback to in-memory MongoDB automatically
+  try {
+    mongodInstance = await MongoMemoryServer.create();
+    const uri = mongodInstance.getUri();
+    const conn = await mongoose.connect(uri);
+    isConnected = true;
+    console.log(`✅ In-Memory MongoDB Running & Connected: ${conn.connection.host}/${conn.connection.name}`);
+  } catch (memoryErr) {
+    console.error(`❌ Failed to start in-memory MongoDB: ${(memoryErr as Error).message}`);
+    throw memoryErr;
   }
 
   mongoose.connection.on('disconnected', () => {
@@ -43,5 +60,9 @@ export async function disconnectDB(): Promise<void> {
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
     isConnected = false;
+  }
+  if (mongodInstance) {
+    await mongodInstance.stop();
+    mongodInstance = null;
   }
 }

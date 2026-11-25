@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Sparkles, Mail, Lock, User, Building2, ArrowRight, ShieldCheck } from 'lucide-react';
-import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { Sparkles, Mail, Lock, User, Building2, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { useAuth } from '@/context/AuthContext';
 
 export function RegisterPage() {
   const [role, setRole] = useState<'recruiter' | 'applicant'>('recruiter');
@@ -13,23 +14,39 @@ export function RegisterPage() {
   const [password, setPassword] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const { register } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!agreed) {
-      alert('Please accept the Terms of Service to continue.');
+      setErrorMessage('Please accept the Terms of Service to continue.');
       return;
     }
+    setErrorMessage(null);
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+
+    try {
+      await register({
+        name,
+        email,
+        password,
+        role,
+        companyName: role === 'recruiter' ? companyName : undefined,
+      });
+
       if (role === 'recruiter') {
         navigate('/recruiter/overview');
       } else {
         navigate('/applicant/dashboard');
       }
-    }, 600);
+    } catch (err) {
+      setErrorMessage((err as Error).message || 'Registration failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -59,6 +76,14 @@ export function RegisterPage() {
               Join Hire Flow AI as a Recruiter or Job Applicant
             </p>
           </div>
+
+          {/* Error Alert */}
+          {errorMessage && (
+            <div className="mb-4 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-xs text-destructive flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
 
           {/* Role Selector Tabs */}
           <div className="grid grid-cols-2 p-1 rounded-xl bg-secondary/50 border border-border/60 mb-6 text-xs font-semibold">

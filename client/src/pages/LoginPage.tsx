@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Sparkles, Mail, Lock, ArrowRight, ShieldCheck, User } from 'lucide-react';
+import { Sparkles, Mail, Lock, ArrowRight, ShieldCheck, User, AlertCircle, KeyRound, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Dialog } from '@/components/ui/Dialog';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { useAuth } from '@/context/AuthContext';
+import { api } from '@/services/api';
 
 export function LoginPage() {
   const [role, setRole] = useState<'recruiter' | 'applicant'>('recruiter');
@@ -11,20 +14,72 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Forgot password modal state
+  const [forgotModalOpen, setForgotModalOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotSuccess, setForgotSuccess] = useState<string | null>(null);
+  const [devResetToken, setDevResetToken] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [resetSuccess, setResetSuccess] = useState<string | null>(null);
+
+  const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
     setLoading(true);
-    // In Phase 1: Presentation & Routing demonstration
-    setTimeout(() => {
-      setLoading(false);
+
+    try {
+      await login(email, password);
       if (role === 'recruiter') {
         navigate('/recruiter/overview');
       } else {
         navigate('/applicant/dashboard');
       }
-    }, 600);
+    } catch (err) {
+      setErrorMessage((err as Error).message || 'Invalid email or password');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotLoading(true);
+    setForgotSuccess(null);
+    try {
+      const res = await api.post('/auth/forgot-password', { email: forgotEmail });
+      setForgotSuccess(res.data.message);
+      if (res.data.devResetToken) {
+        setDevResetToken(res.data.devResetToken);
+      }
+    } catch (err) {
+      setErrorMessage((err as Error).message);
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!devResetToken) return;
+    setForgotLoading(true);
+    try {
+      const res = await api.post('/auth/reset-password', {
+        token: devResetToken,
+        newPassword,
+      });
+      setResetSuccess(res.data.message);
+      setDevResetToken(null);
+    } catch (err) {
+      setErrorMessage((err as Error).message);
+    } finally {
+      setForgotLoading(false);
+    }
   };
 
   return (
@@ -54,6 +109,14 @@ export function LoginPage() {
               Sign in to your Hire Flow AI account
             </p>
           </div>
+
+          {/* Error Alert */}
+          {errorMessage && (
+            <div className="mb-4 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-xs text-destructive flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
 
           {/* Role Selector Tabs */}
           <div className="grid grid-cols-2 p-1 rounded-xl bg-secondary/50 border border-border/60 mb-6 text-xs font-semibold">
@@ -89,7 +152,7 @@ export function LoginPage() {
               label="Email Address"
               type="email"
               required
-              placeholder={role === 'recruiter' ? 'sarah@company.com' : 'alex@example.com'}
+              placeholder={role === 'recruiter' ? 'sarah.recruiter@cyberdyne.io' : 'alex.applicant@domain.com'}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               leftIcon={<Mail className="w-4 h-4" />}
@@ -100,16 +163,18 @@ export function LoginPage() {
                 <label className="text-xs font-semibold text-slate-300">
                   Password
                 </label>
-                <a
-                  href="#forgot"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    alert('Password recovery workflow will be connected with backend auth.');
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotModalOpen(true);
+                    setForgotEmail(email);
+                    setForgotSuccess(null);
+                    setDevResetToken(null);
                   }}
                   className="text-[11px] text-primary hover:underline"
                 >
                   Forgot password?
-                </a>
+                </button>
               </div>
               <Input
                 type="password"
@@ -151,13 +216,69 @@ export function LoginPage() {
               Create an account
             </Link>
           </div>
-
-          {/* Phase 1 disclaimer notice */}
-          <div className="mt-6 p-2.5 rounded-xl bg-secondary/40 border border-border/50 text-[11px] text-muted-foreground text-center">
-            <span className="font-semibold text-foreground">Phase 1 Design Preview:</span> Submitting navigates directly to the chosen dashboard shell.
-          </div>
         </div>
       </div>
+
+      {/* Forgot / Reset Password Dialog */}
+      <Dialog
+        open={forgotModalOpen}
+        onClose={() => setForgotModalOpen(false)}
+        title="Reset Password"
+        description="Enter your registered email address to receive a secure password recovery token."
+        maxWidth="md"
+      >
+        <div className="space-y-4 pt-2">
+          {resetSuccess ? (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{resetSuccess}</span>
+            </div>
+          ) : devResetToken ? (
+            <form onSubmit={handleResetPassword} className="space-y-3">
+              <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-400 font-mono">
+                Development Token Generated: {devResetToken}
+              </div>
+              <Input
+                label="Enter New Password"
+                type="password"
+                required
+                placeholder="Min 8 characters"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                leftIcon={<KeyRound className="w-4 h-4" />}
+              />
+              <Button type="submit" size="sm" className="w-full" loading={forgotLoading}>
+                Update Password
+              </Button>
+            </form>
+          ) : (
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              {forgotSuccess && (
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400">
+                  {forgotSuccess}
+                </div>
+              )}
+              <Input
+                label="Account Email"
+                type="email"
+                required
+                placeholder="you@company.com"
+                value={forgotEmail}
+                onChange={(e) => setForgotEmail(e.target.value)}
+                leftIcon={<Mail className="w-4 h-4" />}
+              />
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
+                <Button variant="outline" size="sm" type="button" onClick={() => setForgotModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button size="sm" type="submit" loading={forgotLoading}>
+                  Send Reset Link
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      </Dialog>
 
       {/* Footer */}
       <footer className="text-center text-xs text-muted-foreground py-2">

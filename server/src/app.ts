@@ -5,6 +5,8 @@ import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
 import { healthRouter } from './routes/health.routes.js';
+import { authRouter } from './routes/auth.routes.js';
+import { workspaceRouter } from './routes/workspace.routes.js';
 import { notFoundHandler, globalErrorHandler } from './middleware/errorHandler.js';
 
 export function createApp(): Express {
@@ -17,7 +19,7 @@ export function createApp(): Express {
       origin: [env.CLIENT_URL, 'http://localhost:5173', 'http://127.0.0.1:5173'],
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'x-workspace-id'],
     })
   );
 
@@ -33,6 +35,8 @@ export function createApp(): Express {
 
   // API Routes
   app.use('/api', healthRouter);
+  app.use('/api/auth', authRouter);
+  app.use('/api/workspaces', workspaceRouter);
 
   // 404 & Global Error Handlers
   app.use(notFoundHandler);

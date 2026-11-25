@@ -17,6 +17,8 @@ import {
   X,
   Search,
   Building2,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import { NotificationsPopover } from '@/components/navigation/NotificationsPopover';
@@ -25,6 +27,7 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { Badge } from '@/components/ui/Badge';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '@/context/AuthContext';
 
 const recruiterNav = [
   { name: 'Overview', to: '/recruiter/overview', icon: LayoutDashboard },
@@ -42,6 +45,12 @@ const recruiterNav = [
 export function RecruiterLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
+
+  const { workspace, memberships, switchWorkspace } = useAuth();
+
+  const companyName = workspace?.companyName || workspace?.name || 'Company Workspace';
+  const slug = workspace?.slug || 'workspace';
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row antialiased">
@@ -95,19 +104,65 @@ export function RecruiterLayout() {
 
         {/* Workspace Switcher Pill */}
         {!collapsed && (
-          <div className="px-3 pt-3">
-            <div className="p-2 rounded-xl bg-secondary/50 border border-border/60 flex items-center justify-between">
+          <div className="px-3 pt-3 relative">
+            <button
+              onClick={() => setWorkspaceMenuOpen(!workspaceMenuOpen)}
+              className="w-full p-2 rounded-xl bg-secondary/50 hover:bg-secondary/70 border border-border/60 flex items-center justify-between transition text-left"
+            >
               <div className="flex items-center gap-2 min-w-0">
                 <div className="w-6 h-6 rounded-md bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
                   <Building2 className="w-3.5 h-3.5" />
                 </div>
                 <div className="truncate text-left">
-                  <div className="text-xs font-semibold truncate text-foreground">Acme Corp</div>
-                  <div className="text-[10px] text-muted-foreground font-mono truncate">acme.hireflow.ai</div>
+                  <div className="text-xs font-semibold truncate text-foreground">{companyName}</div>
+                  <div className="text-[10px] text-muted-foreground font-mono truncate">{slug}.hireflow.ai</div>
                 </div>
               </div>
-              <Badge variant="success" size="sm">Pro</Badge>
-            </div>
+              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0 ml-1" />
+            </button>
+
+            {/* Multi-tenant Workspace Switcher Dropdown */}
+            {workspaceMenuOpen && (
+              <div className="absolute left-3 right-3 mt-1.5 p-1.5 rounded-xl bg-card border border-border/80 shadow-2xl z-30 space-y-1">
+                <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                  Your Workspaces ({memberships.length})
+                </div>
+                {memberships.length === 0 ? (
+                  <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                    {companyName}
+                  </div>
+                ) : (
+                  memberships.map((m) => {
+                    const ws = m.workspace as any;
+                    const isCurrent = (ws._id || ws.id) === (workspace?.id || (workspace as any)?._id);
+                    return (
+                      <button
+                        key={ws._id || ws.id}
+                        onClick={async () => {
+                          setWorkspaceMenuOpen(false);
+                          if (!isCurrent) {
+                            await switchWorkspace(ws._id || ws.id);
+                          }
+                        }}
+                        className={`w-full flex items-center justify-between p-2 rounded-lg text-xs transition ${
+                          isCurrent
+                            ? 'bg-primary/10 text-primary font-semibold'
+                            : 'hover:bg-secondary text-foreground'
+                        }`}
+                      >
+                        <div className="truncate text-left">
+                          <div className="truncate">{ws.companyName || ws.name}</div>
+                          <div className="text-[10px] text-muted-foreground font-mono truncate">
+                            Role: {m.role}
+                          </div>
+                        </div>
+                        {isCurrent && <Check className="w-3.5 h-3.5 text-primary shrink-0" />}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
           </div>
         )}
 

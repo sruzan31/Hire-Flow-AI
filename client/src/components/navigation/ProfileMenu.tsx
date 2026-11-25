@@ -1,23 +1,22 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, LogOut, ArrowRightLeft, ShieldCheck, ChevronDown, Check } from 'lucide-react';
+import { User as UserIcon, LogOut, ArrowRightLeft, ShieldCheck, ChevronDown, Check } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '@/context/AuthContext';
 
 export interface ProfileMenuProps {
   currentRole: 'recruiter' | 'applicant';
-  userName?: string;
-  userEmail?: string;
 }
 
-export function ProfileMenu({
-  currentRole,
-  userName = currentRole === 'recruiter' ? 'Sarah Connor' : 'Alex Mercer',
-  userEmail = currentRole === 'recruiter' ? 'sarah@acme.inc' : 'alex.mercer@gmail.com',
-}: ProfileMenuProps) {
+export function ProfileMenu({ currentRole }: ProfileMenuProps) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
+
+  const userName = user?.name || (currentRole === 'recruiter' ? 'Sarah Connor' : 'Alex Mercer');
+  const userEmail = user?.email || (currentRole === 'recruiter' ? 'sarah@company.com' : 'alex@domain.com');
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -40,6 +39,12 @@ export function ProfileMenu({
     }
   };
 
+  const handleLogout = async () => {
+    setOpen(false);
+    await logout();
+    navigate('/login');
+  };
+
   return (
     <div className="relative" ref={menuRef}>
       <button
@@ -48,7 +53,7 @@ export function ProfileMenu({
       >
         <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-0.5 flex items-center justify-center shadow-sm">
           <div className="w-full h-full bg-slate-900 rounded-[7px] flex items-center justify-center text-xs font-bold text-white">
-            {userName.charAt(0)}
+            {userName.charAt(0).toUpperCase()}
           </div>
         </div>
         <div className="hidden md:flex flex-col text-left">
@@ -56,7 +61,7 @@ export function ProfileMenu({
             {userName}
           </span>
           <span className="text-[10px] text-muted-foreground capitalize mt-0.5 font-mono">
-            {currentRole}
+            {user?.role || currentRole}
           </span>
         </div>
         <ChevronDown className="w-3.5 h-3.5 text-muted-foreground hidden md:block" />
@@ -75,8 +80,8 @@ export function ProfileMenu({
             <div className="p-2 border-b border-border/60 mb-2">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-bold text-foreground truncate">{userName}</span>
-                <Badge variant={currentRole === 'recruiter' ? 'default' : 'cyan'} size="sm">
-                  {currentRole}
+                <Badge variant={user?.role === 'recruiter' ? 'default' : 'cyan'} size="sm">
+                  {user?.role || currentRole}
                 </Badge>
               </div>
               <span className="text-[11px] text-muted-foreground truncate block font-mono">
@@ -108,7 +113,7 @@ export function ProfileMenu({
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition"
               >
-                <User className="w-3.5 h-3.5" />
+                <UserIcon className="w-3.5 h-3.5" />
                 <span>Profile & Account</span>
               </Link>
 
@@ -124,14 +129,13 @@ export function ProfileMenu({
               )}
 
               <div className="border-t border-border/40 my-1 pt-1">
-                <Link
-                  to="/login"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-rose-400 hover:bg-rose-500/10 transition"
+                <button
+                  onClick={handleLogout}
+                  className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-rose-400 hover:bg-rose-500/10 transition"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Log out</span>
-                </Link>
+                </button>
               </div>
             </div>
           </motion.div>
