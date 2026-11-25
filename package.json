@@ -1,0 +1,31 @@
+{
+  "name": "hire-flow-ai",
+  "version": "1.0.0",
+  "description": "Hire Flow AI - Full-Stack AI Recruitment & ATS Platform",
+  "private": true,
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n \"SERVER,CLIENT\" -c \"blue,green\" \"npm run dev --workspace=server\" \"npm run dev --workspace=client\"",
+    "dev:server": "npm run dev --workspace=server",
+    "dev:client": "npm run dev --workspace=client",
+    "build": "npm run build --workspace=server && npm run build --workspace=client",
+    "test": "npm run test --workspace=server",
+    "lint": "npm run lint --workspace=server && npm run lint --workspace=client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "keywords": [
+    "ats",
+    "recruitment",
+    "ai",
+    "gemini",
+    "hiring",
+    "full-stack"
+  ],
+  "author": "Hire Flow AI Team",
+  "license": "MIT"
+}

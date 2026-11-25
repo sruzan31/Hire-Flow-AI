@@ -1,0 +1,42 @@
+import express, { Express } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
+import { env } from './config/env.js';
+import { healthRouter } from './routes/health.routes.js';
+import { notFoundHandler, globalErrorHandler } from './middleware/errorHandler.js';
+
+export function createApp(): Express {
+  const app = express();
+
+  // Security Middleware
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: [env.CLIENT_URL, 'http://localhost:5173', 'http://127.0.0.1:5173'],
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    })
+  );
+
+  // Parsing Middleware
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  app.use(cookieParser(env.COOKIE_SECRET));
+
+  // Logging
+  if (env.NODE_ENV !== 'test') {
+    app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+  }
+
+  // API Routes
+  app.use('/api', healthRouter);
+
+  // 404 & Global Error Handlers
+  app.use(notFoundHandler);
+  app.use(globalErrorHandler);
+
+  return app;
+}
