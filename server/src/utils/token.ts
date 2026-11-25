@@ -145,12 +145,14 @@ export function setAuthCookies(
   refreshToken: string
 ): void {
   const isProduction = env.NODE_ENV === 'production';
+  const cookieDomain = env.COOKIE_DOMAIN || undefined;
 
   // Access token cookie (15 minutes)
   res.cookie('accessToken', accessToken, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'strict' : 'lax',
+    sameSite: isProduction ? 'none' : 'lax', // 'none' required for cross-domain SPA (Vercel <-> Render)
+    domain: cookieDomain,
     maxAge: 15 * 60 * 1000,
   });
 
@@ -158,7 +160,8 @@ export function setAuthCookies(
   res.cookie('refreshToken', refreshToken, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'strict' : 'lax',
+    sameSite: isProduction ? 'none' : 'lax',
+    domain: cookieDomain,
     path: '/api/auth', // Scoped path for refresh tokens
     maxAge: REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000,
   });
@@ -166,17 +169,20 @@ export function setAuthCookies(
 
 export function clearAuthCookies(res: Response): void {
   const isProduction = env.NODE_ENV === 'production';
+  const cookieDomain = env.COOKIE_DOMAIN || undefined;
 
   res.clearCookie('accessToken', {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'strict' : 'lax',
+    sameSite: isProduction ? 'none' : 'lax',
+    domain: cookieDomain,
   });
 
   res.clearCookie('refreshToken', {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'strict' : 'lax',
+    sameSite: isProduction ? 'none' : 'lax',
+    domain: cookieDomain,
     path: '/api/auth',
   });
 }

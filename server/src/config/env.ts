@@ -10,14 +10,25 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.string().transform(Number).default('5001'),
   CLIENT_URL: z.string().default('http://localhost:5173'),
+  CORS_ORIGINS: z.string().optional().default(''),
   MONGODB_URI: z.string().default('mongodb://127.0.0.1:27017/hireflow'),
   JWT_SECRET: z.string().default('hire-flow-development-secret-key-32-chars-min'),
   JWT_EXPIRES_IN: z.string().default('7d'),
   COOKIE_SECRET: z.string().default('cookie-dev-secret-12345'),
+  COOKIE_DOMAIN: z.string().optional().default(''),
   GEMINI_API_KEY: z.string().optional().default(''),
   GEMINI_MODEL: z.string().default('gemini-1.5-flash'),
   RESEND_API_KEY: z.string().optional().default(''),
   EMAIL_FROM: z.string().default('notifications@hireflow.ai'),
+  // Storage provider configuration (local | cloudinary | s3)
+  STORAGE_PROVIDER: z.enum(['local', 'cloudinary', 's3']).default('local'),
+  CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
+  CLOUDINARY_API_KEY: z.string().optional().default(''),
+  CLOUDINARY_API_SECRET: z.string().optional().default(''),
+  AWS_ACCESS_KEY_ID: z.string().optional().default(''),
+  AWS_SECRET_ACCESS_KEY: z.string().optional().default(''),
+  AWS_REGION: z.string().optional().default('us-east-1'),
+  AWS_S3_BUCKET: z.string().optional().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);

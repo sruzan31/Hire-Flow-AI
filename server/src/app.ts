@@ -25,11 +25,42 @@ import { notFoundHandler, globalErrorHandler } from './middleware/errorHandler.j
 export function createApp(): Express {
   const app = express();
 
+  // Compute allowed CORS origins dynamically
+  const configuredOrigins = env.CORS_ORIGINS
+    ? env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+    : [];
+
+  const allowedOrigins = Array.from(
+    new Set([
+      env.CLIENT_URL,
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+      ...configuredOrigins,
+    ])
+  );
+
   // Security Middleware
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
+
   app.use(
     cors({
-      origin: [env.CLIENT_URL, 'http://localhost:5173', 'http://127.0.0.1:5173'],
+      origin: (origin, callback) => {
+        // Allow requests with no origin (e.g. mobile apps, curl, or same-server requests)
+        if (!origin || allowedOrigins.includes(origin)) {
+          callback(null, true);
+        } else {
+          // In production, reject unknown origin; in development, allow for local dev
+          if (env.NODE_ENV === 'production') {
+            callback(new Error(`CORS blocked for origin: ${origin}`));
+          } else {
+            callback(null, true);
+          }
+        }
+      },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'x-workspace-id'],

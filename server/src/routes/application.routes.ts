@@ -16,6 +16,7 @@ import {
   requireWorkspaceRole,
 } from '../middleware/auth.middleware.js';
 import { resumeUpload } from '../utils/upload.js';
+import { StorageService } from '../services/storage.service.js';
 
 export const applicationRouter = Router();
 
@@ -23,21 +24,27 @@ export const applicationRouter = Router();
 applicationRouter.post(
   '/upload-resume',
   resumeUpload.single('resume'),
-  (req: Request, res: Response): void => {
+  async (req: Request, res: Response): Promise<void> => {
     if (!req.file) {
       res.status(400).json({ success: false, message: 'No resume document provided' });
       return;
     }
 
-    const fileUrl = `/uploads/resumes/${req.file.filename}`;
+    const uploadResult = await StorageService.uploadFile(
+      req.file.path,
+      req.file.filename,
+      'resumes'
+    );
+
     res.status(200).json({
       success: true,
       message: 'Resume uploaded successfully',
       data: {
-        fileUrl,
+        fileUrl: uploadResult.url,
         filename: req.file.originalname,
         storedName: req.file.filename,
         size: req.file.size,
+        provider: uploadResult.provider,
       },
     });
   }

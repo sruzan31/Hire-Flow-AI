@@ -91,5 +91,20 @@ npm run dev:client   # Starts frontend on http://localhost:5173
 
 ---
 
+## Production Deployment
+
+HireFlow AI is designed for seamless deployment across modern cloud platforms:
+- **Frontend SPA:** Vercel (Configured with Vite output directory `dist`)
+- **Backend API:** Render (Node.js runtime with automatic health checks on `/api/health`)
+- **Database:** MongoDB Atlas (Mongoose connection pool, automatic compound indexing)
+- **File Storage:** Cloudinary or AWS S3 (Configured via `STORAGE_PROVIDER`)
+- **AI Engine:** Google Gemini 1.5 Flash (`GEMINI_API_KEY`)
+
+For full step-by-step deployment instructions and environment templates, consult:
+- **Deployment Guide:** [DEPLOYMENT.md](file:///Users/ksruzanroy/Desktop/Hire Flow AI/docs/DEPLOYMENT.md)
+- **Production Env Template:** [.env.production.example](file:///Users/ksruzanroy/Desktop/Hire Flow AI/.env.production.example)
+
+---
+
 ## Development Milestones
-Track the progress of all 12 implementation phases in [PROGRESS.md](file:///Users/ksruzanroy/Desktop/Hire Flow AI/PROGRESS.md).
+Track the progress of all implementation phases in [PROGRESS.md](file:///Users/ksruzanroy/Desktop/Hire Flow AI/PROGRESS.md).

@@ -16,10 +16,10 @@
 | **Phase 5** | **Resume upload and parsing** | **COMPLETED** | 2026-11-25 |
 | **Phase 6** | **AI screening and candidate scoring (Gemini)** | **COMPLETED** | 2026-11-25 |
 | **Phase 7** | **Candidate management and hiring pipeline** | **COMPLETED** | 2026-11-25 |
-| **Phase 8** | Interview scheduling and notifications | *PENDING* | — |
-| **Phase 9** | Analytics and AI assistant | *PENDING* | — |
-| **Phase 10** | Security, integration and automated testing | *PENDING* | — |
-| **Phase 11** | Deployment preparation and production verification | *PENDING* | — |
+| **Phase 8** | **Interview scheduling and notifications** | **COMPLETED** | 2026-11-25 |
+| **Phase 9** | **Analytics and AI assistant** | **COMPLETED** | 2026-11-25 |
+| **Phase 10** | **Security, integration and automated testing** | **COMPLETED** | 2026-11-25 |
+| **Phase 11** | **Deployment preparation and production verification** | **COMPLETED** | 2026-11-25 |
 
 ---
 

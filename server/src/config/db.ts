@@ -13,7 +13,10 @@ export async function connectDB(): Promise<void> {
   // 1. First attempt to connect to specified MONGODB_URI
   try {
     const conn = await mongoose.connect(env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 2000,
+      serverSelectionTimeoutMS: env.NODE_ENV === 'production' ? 10000 : 2000,
+      maxPoolSize: 20, // Maintain up to 20 socket connections for high concurrency
+      minPoolSize: 2,
+      socketTimeoutMS: 45000,
     });
     isConnected = true;
     console.log(`✅ MongoDB Connected: ${conn.connection.host}/${conn.connection.name}`);
