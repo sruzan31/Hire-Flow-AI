@@ -54,6 +54,32 @@ export async function requireAuth(
 }
 
 /**
+ * Populates req.user if an auth token is provided, but allows unauthenticated requests
+ */
+export async function optionalAuth(
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    let token: string | undefined;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      token = authHeader.split(' ')[1];
+    } else if (req.cookies && req.cookies.accessToken) {
+      token = req.cookies.accessToken;
+    }
+    if (token) {
+      const payload = verifyAccessToken(token);
+      req.user = payload;
+    }
+  } catch {
+    // Continue unauthenticated
+  }
+  next();
+}
+
+/**
  * Restricts access to specific user roles (e.g. recruiter, applicant, admin)
  */
 export function requireRole(allowedRoles: UserRole[]) {

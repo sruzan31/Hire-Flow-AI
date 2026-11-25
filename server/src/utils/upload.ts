@@ -20,10 +20,14 @@ const storage = multer.diskStorage({
   },
 });
 
+const maxFileSizeMb = process.env.MAX_RESUME_SIZE_MB
+  ? parseInt(process.env.MAX_RESUME_SIZE_MB, 10)
+  : 10;
+
 export const resumeUpload = multer({
   storage,
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit
+    fileSize: maxFileSizeMb * 1024 * 1024,
   },
   fileFilter: (_req: Request, file: Express.Multer.File, cb) => {
     const allowedMimes = [

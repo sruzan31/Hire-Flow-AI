@@ -1,10 +1,13 @@
 import { Request, Response } from 'express';
+import path from 'path';
+import fs from 'fs';
 import { z } from 'zod';
 import mongoose from 'mongoose';
 import { Application, IApplication, ApplicationStage } from '../models/Application.model.js';
 import { Job } from '../models/Job.model.js';
 import { CandidateProfile } from '../models/CandidateProfile.model.js';
 import { User } from '../models/User.model.js';
+import { ResumeParserService } from '../services/resumeParser.service.js';
 
 const customAnswerSchema = z.object({
   questionId: z.string(),
@@ -184,6 +187,31 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
     },
     { upsert: true }
   );
+
+  // 8. Trigger Resume Processing Pipeline if local file exists
+  const localRelative = data.resumeUrl.replace(/^\/uploads\//, 'uploads/');
+  const fullLocalPath = path.resolve(process.cwd(), localRelative);
+  if (fs.existsSync(fullLocalPath)) {
+    ResumeParserService.parseResume({
+      filePath: fullLocalPath,
+      originalFilename: data.resumeFilename,
+      storedFilename: path.basename(fullLocalPath),
+      fileUrl: data.resumeUrl,
+      candidateId: candidateUserId,
+      workspaceId: job.workspaceId,
+      applicationId: application._id,
+    })
+      .then((parsed) => {
+        application.parsedResumeId = parsed._id as any;
+        if (parsed.rawText) {
+          application.resumeParsedText = parsed.rawText;
+        }
+        return application.save();
+      })
+      .catch((err) => {
+        console.error('Background resume parsing error:', err);
+      });
+  }
 
   res.status(201).json({
     success: true,

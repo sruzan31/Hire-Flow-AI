@@ -163,6 +163,7 @@ export interface Application {
   status: ApplicationStage;
   statusTimeline: StatusTimelineItem[];
   internalNotes?: InternalNote[];
+  parsedResumeId?: string;
   aiScore?: number;
   aiRecommendation?: string;
   submittedAt: string;
@@ -202,4 +203,74 @@ export interface CandidateProfile {
   education: CandidateEducation[];
   resumeUrl?: string;
   resumeFilename?: string;
+}
+
+export type ParsingStatus =
+  | 'uploaded'
+  | 'processing'
+  | 'completed'
+  | 'failed'
+  | 'manual_review_required';
+
+export interface ParsedResume {
+  _id: string;
+  candidateId?: string;
+  workspaceId?: string;
+  applicationId?: string;
+  fileUrl: string;
+  originalFilename: string;
+  storedFilename: string;
+  fileSize: number;
+  mimeType: string;
+  fileHash: string;
+  status: ParsingStatus;
+  statusMessage?: string;
+  pageCount: number;
+  wordCount: number;
+  charCount: number;
+  rawText: string;
+  parsedData: {
+    name: { value: string; confidence: number };
+    email: { value: string; confidence: number };
+    phone: { value: string; confidence: number };
+    location: { value: string; confidence: number };
+    skills: string[];
+    experience: Array<{
+      title: string;
+      company: string;
+      location?: string;
+      startDate?: string;
+      endDate?: string;
+      isCurrent?: boolean;
+      bullets?: string[];
+    }>;
+    education: Array<{
+      institution: string;
+      degree?: string;
+      fieldOfStudy?: string;
+      graduationYear?: number;
+      gpa?: string;
+    }>;
+    projects: Array<{
+      name: string;
+      description: string;
+      technologies?: string[];
+      url?: string;
+    }>;
+    certifications: Array<{
+      name: string;
+      issuer?: string;
+      year?: number;
+    }>;
+    links: {
+      linkedIn?: string;
+      gitHub?: string;
+      portfolio?: string;
+    };
+  };
+  uncertainFields: string[];
+  processingTimeMs: number;
+  manuallyEdited: boolean;
+  createdAt: string;
+  updatedAt: string;
 }

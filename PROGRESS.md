@@ -13,7 +13,7 @@
 | **Phase 2** | **Authentication and workspace management** | **COMPLETED** | 2026-11-25 |
 | **Phase 3** | **Job creation and management** | **COMPLETED** | 2026-11-25 |
 | **Phase 4** | **Applicant portal and application submission** | **COMPLETED** | 2026-11-25 |
-| **Phase 5** | Resume upload and parsing | *PENDING* | — |
+| **Phase 5** | **Resume upload and parsing** | **COMPLETED** | 2026-11-25 |
 | **Phase 6** | AI screening and candidate scoring (Gemini) | *PENDING* | — |
 | **Phase 7** | Candidate management and hiring pipeline | *PENDING* | — |
 | **Phase 8** | Interview scheduling and notifications | *PENDING* | — |
@@ -169,6 +169,36 @@
 - [x] Automated Testing:
   - 12 comprehensive integration tests in `server/src/application.test.ts` verifying resume upload, application submission, duplicate prevention, dynamic question validation, privacy boundaries (internal notes exclusion), candidate withdrawal, recruiter stage transitions, and internal note addition.
   - 35/35 tests passing across 4 test suites. Zero TypeScript or Vite compilation errors.
+
+---
+
+### Phase 5: Production Resume Processing Pipeline (COMPLETED)
+- [x] Python Document Parsing Engine (`resume-parser/parser.py`):
+  - PyMuPDF (`fitz`) for PDF documents with layout-aware text block sorting (handles multi-column and two-column layouts without interleaving).
+  - `python-docx` for Word documents (extracts paragraphs, headings, and nested data tables).
+  - Extraction heuristics: Candidate Name, Email, Phone, Location, Portfolio/LinkedIn/GitHub links, 200+ technology skills taxonomy, Work Experience (dates, roles, companies, bullets), Education (degrees, institutions, graduation years, GPA), Projects, and Certifications.
+  - Safe error handling: Encrypted PDFs, 0-byte documents, and sparse/scanned documents (< 15 words) automatically flag `manual_review_required` with explicit reasons.
+- [x] Security, Validation & Duplicate Prevention:
+  - Magic byte binary signature validation (`server/src/utils/fileSignature.ts`): Rejects spoofed extensions (e.g. text/executable files renamed to `.pdf` or `.docx`).
+  - Configurable file-size limit via `MAX_RESUME_SIZE_MB` (default 10MB).
+  - SHA-256 file hashing (`computeFileHash`) preventing duplicate parsing runs for the same candidate document.
+  - Secure storage in `uploads/resumes/` with sanitized timestamped filenames.
+- [x] Database Model & Schema (`ParsedResume.model.ts`):
+  - Tracks lifecycle states: `uploaded`, `processing`, `completed`, `failed`, `manual_review_required`.
+  - Stores structured parsed entities with per-field confidence scores (`name`, `email`, `phone`, `location`, `skills`, `experience`, `education`, `projects`, `certifications`, `links`).
+  - Stores raw extracted text, word count, char count, page count, and processing duration in milliseconds.
+  - Records `uncertainFields` array to guide recruiter/candidate verification.
+  - Records manual edits (`manuallyEdited: true`, `editedAt`, `editedBy`).
+- [x] Node.js Service & API Endpoints:
+  - `ResumeParserService`: Manages isolated Python child process execution, parses JSON protocol, manages state transitions, and synchronizes extracted data into `CandidateProfile`.
+  - `POST /api/resumes/upload-and-parse`: Uploads and parses PDF/DOCX with optional authentication.
+  - `GET /api/resumes/:resumeId`: Fetches parsed resume details and extraction confidence.
+  - `PATCH /api/resumes/:resumeId/manual-edit`: Supports recruiter and candidate manual corrections, clearing uncertainty flags.
+  - `POST /api/resumes/:resumeId/sync-profile`: Synchronizes parsed entities to candidate profile.
+  - Integrated into application submission pipeline for background resume parsing on application submit.
+- [x] Comprehensive Automated Integration Tests (`server/src/resumeParser.test.ts`):
+  - 10 automated test cases verifying magic byte validation, 0-byte file rejection, standard PDF parsing, two-column PDF layout parsing, DOCX table parsing, scanned image flagging (`manual_review_required`), corrupted file handling (`failed`), SHA-256 duplicate prevention, manual correction endpoint, and `CandidateProfile` synchronization.
+  - **45/45 tests passing across all 5 backend test suites**.
 
 ---
 

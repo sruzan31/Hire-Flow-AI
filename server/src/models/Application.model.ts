@@ -39,6 +39,7 @@ export interface IApplication extends Document {
   resumeUrl: string;
   resumeFilename: string;
   resumeParsedText?: string;
+  parsedResumeId?: mongoose.Types.ObjectId;
   skills: string[];
   experienceYears?: number;
   portfolioUrl?: string;
@@ -147,6 +148,11 @@ const ApplicationSchema = new Schema<IApplication>(
     resumeParsedText: {
       type: String,
       select: false, // Internal text parsed from PyMuPDF
+    },
+    parsedResumeId: {
+      type: Schema.Types.ObjectId,
+      ref: 'ParsedResume',
+      index: true,
     },
     skills: [{ type: String, trim: true }],
     experienceYears: {

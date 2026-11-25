@@ -54,8 +54,8 @@ const CandidateProfileSchema = new Schema<ICandidateProfile>(
     skills: [{ type: String, trim: true }],
     experience: [
       {
-        title: { type: String, required: true },
-        company: { type: String, required: true },
+        title: { type: String, default: '' },
+        company: { type: String, default: '' },
         location: { type: String, default: '' },
         startDate: { type: String, default: '' },
         endDate: { type: String, default: '' },
