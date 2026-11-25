@@ -9,6 +9,7 @@ import {
   recordFinalOutcome,
   candidateRespond,
   getCandidateMyInterviews,
+  checkAvailability,
 } from '../controllers/interview.controller.js';
 import {
   requireAuth,
@@ -24,6 +25,13 @@ interviewRouter.get('/candidate/my', requireAuth, getCandidateMyInterviews);
 interviewRouter.patch('/:interviewId/respond', requireAuth, candidateRespond);
 
 // Recruiter Interview management endpoints
+interviewRouter.post(
+  '/check-availability',
+  requireAuth,
+  requireRole(['recruiter', 'admin']),
+  checkAvailability
+);
+
 interviewRouter.post(
   '/schedule',
   requireAuth,

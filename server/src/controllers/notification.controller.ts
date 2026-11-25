@@ -121,3 +121,33 @@ export async function getUnreadNotificationCount(req: Request, res: Response): P
     });
   }
 }
+
+/**
+ * Retry email delivery for a notification.
+ */
+export async function retryNotificationEmail(req: Request, res: Response): Promise<void> {
+  try {
+    const notificationId = req.params.notificationId as string;
+    const updated = await NotificationService.retryEmailDelivery(notificationId);
+
+    if (!updated) {
+      res.status(404).json({ success: false, message: 'Notification not found' });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message:
+        updated.emailDelivery.status === 'delivered'
+          ? 'Email dispatched successfully'
+          : `Email delivery status: ${updated.emailDelivery.status}`,
+      data: updated,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to retry email delivery',
+      error: (error as Error).message,
+    });
+  }
+}

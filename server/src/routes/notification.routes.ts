@@ -4,6 +4,7 @@ import {
   markNotificationAsRead,
   markAllNotificationsAsRead,
   getUnreadNotificationCount,
+  retryNotificationEmail,
 } from '../controllers/notification.controller.js';
 import { requireAuth } from '../middleware/auth.middleware.js';
 
@@ -16,3 +17,4 @@ notificationRouter.get('/', getNotifications);
 notificationRouter.get('/unread-count', getUnreadNotificationCount);
 notificationRouter.patch('/read-all', markAllNotificationsAsRead);
 notificationRouter.patch('/:notificationId/read', markNotificationAsRead);
+notificationRouter.post('/:notificationId/retry-email', retryNotificationEmail);

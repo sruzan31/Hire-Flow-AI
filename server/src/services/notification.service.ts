@@ -30,6 +30,11 @@ export class NotificationService {
   public static async createNotification(
     params: CreateNotificationParams
   ): Promise<INotification> {
+    const metadata = {
+      ...(params.metadata || {}),
+      ...(params.emailDetails ? { emailDetails: params.emailDetails } : {}),
+    };
+
     const notification = new Notification({
       userId: new mongoose.Types.ObjectId(params.userId),
       workspaceId: params.workspaceId ? new mongoose.Types.ObjectId(params.workspaceId) : undefined,
@@ -38,7 +43,7 @@ export class NotificationService {
       message: params.message,
       link: params.link || '',
       read: false,
-      metadata: params.metadata,
+      metadata,
       emailDelivery: {
         attempted: false,
         status: 'pending',
@@ -159,5 +164,50 @@ export class NotificationService {
       userId: new mongoose.Types.ObjectId(userId),
       read: false,
     });
+  }
+
+  /**
+   * Retries email delivery for a notification that failed or was skipped.
+   */
+  public static async retryEmailDelivery(notificationId: string): Promise<INotification | null> {
+    if (!mongoose.Types.ObjectId.isValid(notificationId)) {
+      return null;
+    }
+
+    const notification = await Notification.findById(notificationId);
+    if (!notification) {
+      return null;
+    }
+
+    const emailDetails = notification.metadata?.emailDetails;
+    if (!emailDetails?.to || !emailDetails?.subject || !emailDetails?.html) {
+      // If original email details weren't saved, mark skipped with reason
+      notification.emailDelivery = {
+        attempted: true,
+        status: 'skipped',
+        error: 'No email details available to retry delivery',
+      };
+      await notification.save();
+      return notification;
+    }
+
+    const emailResult: EmailSendResult = await EmailService.sendEmail({
+      to: emailDetails.to,
+      subject: emailDetails.subject,
+      html: emailDetails.html,
+      text: emailDetails.text,
+    });
+
+    notification.emailDelivery = {
+      attempted: true,
+      status: emailResult.status,
+      provider: emailResult.provider,
+      messageId: emailResult.messageId,
+      error: emailResult.error,
+      sentAt: emailResult.success ? new Date() : undefined,
+    };
+
+    await notification.save();
+    return notification;
   }
 }

@@ -412,4 +412,30 @@ describe('Phase 8: Interview Management & Notification Systems Integration Tests
     // Expect 403 Forbidden because the interview belongs to a different workspace
     expect(crossWorkspaceRes.status).toBe(403);
   });
+
+  it('13. Interviewer Availability: Recruiter checks interviewer calendar availability', async () => {
+    const availRes = await request(app)
+      .post('/api/interviews/check-availability')
+      .set('Authorization', `Bearer ${recruiterToken}`)
+      .send({
+        interviewerEmails: [recruiterEmail],
+        startTime: new Date(Date.now() + 86400000 * 2).toISOString(),
+        durationMinutes: 60,
+      });
+
+    expect(availRes.status).toBe(200);
+    expect(availRes.body.success).toBe(true);
+    expect(availRes.body.data.available).toBe(true);
+    expect(availRes.body.data.conflicts).toBeInstanceOf(Array);
+  });
+
+  it('14. Notification Email Retry: Recruiter triggers email re-dispatch for notification', async () => {
+    const retryRes = await request(app)
+      .post(`/api/notifications/${candidateNotificationId}/retry-email`)
+      .set('Authorization', `Bearer ${recruiterToken}`);
+
+    expect(retryRes.status).toBe(200);
+    expect(retryRes.body.success).toBe(true);
+    expect(retryRes.body.data.emailDelivery.attempted).toBe(true);
+  });
 });

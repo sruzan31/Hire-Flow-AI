@@ -787,3 +787,37 @@ export async function getCandidateMyInterviews(req: Request, res: Response): Pro
     });
   }
 }
+
+/**
+ * Check interviewer availability using Google Calendar freeBusy integration.
+ */
+export async function checkAvailability(req: Request, res: Response): Promise<void> {
+  try {
+    const { interviewerEmails, startTime, durationMinutes } = req.body;
+    if (!interviewerEmails || !Array.isArray(interviewerEmails)) {
+      res.status(400).json({ success: false, message: 'Interviewer emails array required' });
+      return;
+    }
+
+    const start = new Date(startTime);
+    const duration = Number(durationMinutes) || 45;
+    const end = new Date(start.getTime() + duration * 60000);
+
+    const result = await CalendarService.checkInterviewerAvailability(
+      interviewerEmails,
+      start,
+      end
+    );
+
+    res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to check interviewer availability',
+      error: (error as Error).message,
+    });
+  }
+}

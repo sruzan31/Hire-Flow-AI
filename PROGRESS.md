@@ -1,4 +1,4 @@
-# Hire Flow AI — Development Progress & Roadmap
+-# Hire Flow AI — Development Progress & Roadmap
 
 > Real-time tracker for the 12-phase development of **Hire Flow AI** — the enterprise AI-powered Applicant Tracking System & Recruitment Platform inspired by binary.so.
 
@@ -369,6 +369,94 @@
 - [x] Automated Integration Tests (`server/src/analytics.test.ts`):
   - 17 comprehensive tests verifying recruiter workspace setup, multi-job application seeding, pipeline stage progression, overview KPI calculations, hiring funnel drop-off analysis, time-to-hire computation, job-wise metrics, date range filtering, CSV/JSON report exports, AI Assistant intents A through F, safety guardrails preventing write operations, quick prompts endpoint, applicant RBAC rejection (403), and foreign workspace isolation.
   - **102/102 tests passing across all 9 backend test suites. 0 build errors across client and server.**
+
+---
+
+### Phase 8: Interview Management & Notification Systems (COMPLETED)
+- [x] Data Models & Mongoose Schemas (`Interview.model.ts` & `Notification.model.ts`):
+  - `Interview`:
+    - Links `applicationId`, `jobId`, `candidateId`, and `workspaceId`.
+    - Round types: `screening`, `technical`, `behavioral`, `system_design`, `culture_fit`, `executive`.
+    - Status lifecycle: `scheduled`, `rescheduled`, `completed`, `cancelled`.
+    - Candidate response tracking: `pending`, `accepted`, `declined`, `reschedule_requested` with candidate notes.
+    - Google Calendar sync status (`synced`, `failed`, `not_connected`) and event ID.
+    - Interviewer feedback array: 1-5 rating scales for Technical Skills, Communication, and Role Suitability; strengths, concerns, written feedback, and recommendation (`strong_hire`, `hire`, `no_hire`, `strong_no_hire`).
+    - Final outcome tracking: `passed`, `failed`, `on_hold` with outcome notes and automatic application stage progression.
+    - Cancellation tracking: reason and cancellation timestamp.
+  - `Notification`:
+    - Target `userId`, workspace scoping, notification types (`application_confirmation`, `shortlist_notification`, `interview_invitation`, `interview_rescheduled`, `interview_cancelled`, `rejection_notification`, `selection_notification`).
+    - Title, message, deep links, read status, and read timestamp.
+    - Complete email delivery audit record (`attempted`, `status`: `delivered` | `failed` | `skipped`, `provider`, `messageId`, `error`, `sentAt`). *Strict adherence: Real failure states recorded without faking.*
+- [x] Services & Integrations:
+  - `calendar.service.ts`: Google Calendar OAuth client, interviewer availability freeBusy check, event creation/patching/cancellation, and deterministic Google Meet URL generation (`https://meet.google.com/xxx-yyyy-zzz`).
+  - `email.service.ts`: Configurable Resend client with test/dev realistic fallback, strict error logging on network/API failure, and branded HTML templates for all 7 lifecycle events with official colors (`#020108`, `#FF6B02`).
+  - `notification.service.ts`: Unified notification dispatcher creating in-app alerts and coordinating email delivery status persistence.
+- [x] RESTful API Endpoints:
+  - `POST /api/interviews/schedule`: Schedules an interview, creates calendar event, logs activity timeline, and dispatches invitation email.
+  - `GET /api/interviews`: Recruiter workspace interviews with filtering by job, candidate, status, round type, date range, and search.
+  - `GET /api/interviews/:interviewId`: Interview detail view with feedback scores and candidate metadata.
+  - `PATCH /api/interviews/:interviewId/reschedule`: Reschedules interview, updates calendar event, resets candidate response to pending, and notifies candidate.
+  - `PATCH /api/interviews/:interviewId/cancel`: Cancels interview with mandatory reason, cancels calendar event, and notifies candidate.
+  - `POST /api/interviews/:interviewId/feedback`: Collects interviewer ratings (1-5), strengths, concerns, and hiring recommendation.
+  - `PATCH /api/interviews/:interviewId/final-outcome`: Records final outcome (`passed`/`failed`/`on_hold`), updates application status to selected or rejected, and dispatches status email.
+  - `GET /api/interviews/candidate/my`: Candidate's personal interview list.
+  - `PATCH /api/interviews/:interviewId/respond`: Candidate accepts, declines, or requests reschedule with proposer note.
+  - `GET /api/notifications`: Retrieves user notifications with pagination and unread filtering.
+  - `GET /api/notifications/unread-count`: Live count of unread notifications.
+  - `PATCH /api/notifications/:notificationId/read`: Marks individual notification as read.
+  - `PATCH /api/notifications/read-all`: Marks all notifications as read for current user.
+- [x] UI & Frontend Experiences:
+  - `RecruiterInterviewsPage.tsx`:
+    - Filter bar (Job, Status, Round Type, Search) and "+ Schedule Interview" action.
+    - Interview cards with Google Meet launcher, calendar sync status pill, candidate response badge, and date/time meta.
+    - Schedule Interview modal with candidate picker, round selector, date/time picker, interviewer multi-select, and instructions.
+    - Submit Feedback drawer with interactive 1-5 star competency rating inputs (Technical, Communication, Role Suitability), recommendation pills, strengths/concerns tags, and written notes.
+    - Reschedule modal and Cancellation with reason dialog.
+    - Final Outcome dialog advancing candidate status in the hiring pipeline.
+  - `ApplicantNotificationsPage.tsx`:
+    - Candidate Hub with tabbed views: "Notifications & Alerts" and "My Scheduled Interviews".
+    - Notification feed with email delivery status pills (`Sent via Resend` / `Dev Logged` / `Delivery Failed`), unread badges, and Mark all read button.
+    - Scheduled Interviews list with Google Meet launch button, date/time meta, and Candidate Response dialog (Accept / Decline / Request Reschedule with note).
+  - `NotificationsPopover.tsx`:
+    - Live integration with `/api/notifications` API endpoint, 30s auto-refresh, unread counter pill, mark-all-as-read, and delivery status metadata.
+- [x] Automated Integration Tests (`server/src/interview.test.ts`):
+  - 12 comprehensive integration tests covering recruiter setup, candidate application, scheduling with Meet link generation, notification delivery audit record, rescheduling, candidate response (accept invitation), workspace interview filtering, interviewer feedback submission with 1-5 ratings, final outcome recording with stage progression, interview cancellation with reason, in-app notification center mark as read and unread counter, applicant security rejection (403), and workspace isolation.
+  - **85/85 tests passing across all 8 backend test suites. 0 build errors across client and server.**
+
+---
+
+### Phase 7: Candidate Management & Recruitment Pipeline (COMPLETED)
+- [x] Data Model & Pipeline Extensions (`Application.model.ts` & `Job.model.ts`):
+  - Added candidate tagging: `tags: string[]`.
+  - Added recruiter ownership: `assignedTo: ObjectId (ref User)`.
+  - Added comprehensive audit log: `activityTimeline: IActivityTimelineItem[]` recording action (`stage_change`, `tag_updated`, `assigned`, etc.), performer identity, timestamp, details, and metadata.
+  - Added custom stage architecture to `Job.model.ts`: `pipelineStages: IPipelineStage[]` supporting dynamic stage creation, custom color accents, and stage ordering.
+  - Relaxed strict enum constraint on `Application.status` to support custom pipeline stages seamlessly.
+- [x] Candidate Management & Pipeline Controllers (`candidate.controller.ts` & `pipeline.controller.ts`):
+  - `GET /api/candidates`: Workspace candidate pool with multi-faceted search (name, email, skills), filtering by job, stage, tag, assigned recruiter, and minimum AI score.
+  - Automatic duplicate applicant detection: Calculates workspace-wide email occurrences across different jobs and attaches `isDuplicate: true`.
+  - `GET /api/candidates/:applicationId/profile`: Consolidated candidate drawer data including personal profile, resume URL, complete cross-job application history, AI evaluation scorecard, internal notes, and activity timeline.
+  - `PATCH /api/candidates/:applicationId/tags`: Add/remove candidate tags with automatic activity logging.
+  - `PATCH /api/candidates/:applicationId/assign`: Assign/unassign recruiter with activity logging.
+  - `POST /api/candidates/bulk-action`: Bulk stage updates, bulk tagging, bulk recruiter assignment, and bulk rejection.
+  - `GET /api/pipeline/:jobId`: Kanban hiring board state with candidates grouped by stage column, stage statistics, and counts.
+  - `PATCH /api/pipeline/move-stage`: Stage progression updater with status timeline and activity timeline synchronization.
+  - `POST /api/pipeline/bulk-move`: Bulk pipeline stage transition.
+  - `PATCH /api/pipeline/:jobId/stages`: Add custom stages and reorder hiring pipelines per job opening.
+- [x] Frontend Recruiter Interfaces:
+  - `RecruiterCandidatesPage.tsx`:
+    - Search and multi-filter ribbon (Job, Stage, Tag, Recruiter, AI Score).
+    - Duplicate detection badge alerting recruiters when a candidate has applied to multiple openings.
+    - Bulk action toolbar with selection checkboxes (Bulk Move Stage, Bulk Add Tag, Bulk Assign Recruiter, Bulk Reject).
+    - Detailed candidate profile drawer with tabbed views: Overview & Skills, Cross-Job Application History, Recruiter Notes with inline note writer, and Activity Timeline.
+  - `RecruiterPipelinePage.tsx`:
+    - Full Kanban hiring board with default stages: Applied, Screening, Shortlisted, Interview, Selected, Rejected.
+    - Smooth native HTML5 Drag and Drop stage movement with optimistic UI updates and backend synchronization.
+    - Custom stage creator dialog with custom color picker.
+    - Quick candidate card view with inline note addition, AI score badge, tags, and assigned recruiter avatar.
+- [x] Automated Integration Tests (`server/src/pipeline.test.ts`):
+  - 14 automated integration tests covering workspace setup, duplicate applicant detection, candidate search and filtering, tags update, recruiter assignment, bulk actions, Kanban board column distribution, drag & drop stage transition, bulk stage movement, custom pipeline stage creation, applicant security rejection (403), and workspace isolation.
+  - **73/73 tests passing across all 7 backend test suites. 0 build errors across client and server.**
 
 ---
 
