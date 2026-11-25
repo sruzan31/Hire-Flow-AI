@@ -24,7 +24,9 @@ import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import { NotificationsPopover } from '@/components/navigation/NotificationsPopover';
 import { ProfileMenu } from '@/components/navigation/ProfileMenu';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { AiAssistantModal } from '@/components/assistant/AiAssistantModal';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
@@ -46,6 +48,7 @@ export function RecruiterLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   const { workspace, memberships, switchWorkspace } = useAuth();
 
@@ -252,6 +255,17 @@ export function RecruiterLayout() {
               />
             </div>
 
+            {/* AI Copilot Global Trigger */}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setAssistantOpen(true)}
+              className="border-[#FF6B02]/30 text-[#FF6B02] bg-[#FF6B02]/10 hover:bg-[#FF6B02] hover:text-[#020108] text-xs flex items-center gap-1.5 font-bold transition"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">AI Copilot</span>
+            </Button>
+
             <ThemeToggle />
             <NotificationsPopover />
             <div className="h-5 w-px bg-border/60 mx-1" />
@@ -263,6 +277,9 @@ export function RecruiterLayout() {
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           <Outlet />
         </main>
+
+        {/* Global AI Assistant Modal */}
+        <AiAssistantModal open={assistantOpen} onClose={() => setAssistantOpen(false)} />
       </div>
     </div>
   );
