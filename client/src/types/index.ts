@@ -451,4 +451,66 @@ export interface AppNotification {
   createdAt: string;
 }
 
+export interface FunnelStageData {
+  stage: string;
+  label: string;
+  count: number;
+  conversionFromPrevious: number;
+  overallConversion: number;
+  dropOffCount: number;
+}
+
+export interface JobWiseMetric {
+  jobId: string;
+  title: string;
+  department: string;
+  status: string;
+  location: string;
+  totalApplications: number;
+  shortlistedCount: number;
+  interviewCount: number;
+  selectedCount: number;
+  rejectedCount: number;
+  conversionRate: number;
+  averageAiScore: number;
+}
+
+export interface TimeToHireStats {
+  averageTimeToHireDays: number;
+  minTimeToHireDays: number;
+  maxTimeToHireDays: number;
+  totalHiredCount: number;
+}
+
+export interface ApplicationTrendPoint {
+  date: string;
+  count: number;
+}
+
+export interface RecruitmentOverview {
+  totalJobs: number;
+  activeJobs: number;
+  draftJobs: number;
+  closedJobs: number;
+  totalApplications: number;
+  shortlistedCandidates: number;
+  interviewsScheduled: number;
+  selectedCandidates: number;
+  rejectedApplications: number;
+  applicationConversionRate: number;
+  interviewToOfferRate: number;
+  timeToHire: TimeToHireStats;
+  funnel: FunnelStageData[];
+  jobMetrics: JobWiseMetric[];
+  applicationTrends: ApplicationTrendPoint[];
+}
+
+export interface AssistantResponse {
+  message: string;
+  intent: string;
+  data?: any;
+  suggestions: string[];
+  safetyGuardrailTriggered?: boolean;
+}
+
 

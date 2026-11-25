@@ -326,6 +326,52 @@
 
 ---
 
+### Phase 9: Recruitment Analytics & AI Assistant (COMPLETED)
+- [x] Recruitment Analytics Engine (`server/src/services/analytics.service.ts`):
+  - Real MongoDB aggregation pipelines computing:
+    - Overview KPIs: Total jobs, active/draft/closed openings, total applications, shortlisted candidates, scheduled interviews, selected/hired candidates, rejected applications.
+    - Application conversion rate (`Math.round((selected / total) * 1000) / 10`) and interview-to-offer rate.
+    - Stage-by-stage hiring funnel: Applied -> AI Screening -> Shortlisted -> Interview -> Selected, calculating stage drop-offs, stage conversion %, and cumulative overall conversion %.
+    - Job-wise metrics: Application counts, shortlisted/interview/hired/rejected counts, conversion rates, and average AI match scores per position via `$lookup` with `CandidateEvaluation`.
+    - Daily/weekly application submission velocity trends via `$dateToString`.
+    - Time-to-hire statistics: Minimum, maximum, and average days between candidate submission and offer acceptance.
+    - Export generator supporting structured JSON and CSV report downloads.
+- [x] Natural Language AI Recruitment Copilot (`server/src/services/aiAssistant.service.ts`):
+  - Strictly grounded in authorized workspace database records with enforced tenant boundaries.
+  - Read-only execution safety guardrail: Prohibits write operations (`delete`, `drop`, `truncate`, `update`, `modify`, `insert`, `$where`, `eval`) and informs the user that writes require standard UI controls.
+  - Natural language intent handlers:
+    - `application_volume`: Handles questions like *"How many applications did we receive this month?"* with time-bucket breakdowns.
+    - `candidates_by_job`: Handles questions like *"Show candidates for the React developer position"* by resolving matching jobs and extracting applicants with AI match scores.
+    - `highest_skill_match`: Handles questions like *"Which candidates have the highest skill match?"* by querying top evaluations and summarizing demonstrated competencies.
+    - `awaiting_interviews`: Handles questions like *"How many candidates are awaiting interviews?"* by isolating shortlisted/interview candidates lacking scheduled sessions.
+    - `funnel_summary`: Handles questions like *"Summarize the hiring funnel"* with conversion drop-off analysis.
+    - `manual_review`: Handles questions like *"Show applications requiring manual review"* by identifying unreadable resumes or evaluations flagged as `manual_review_required`.
+    - `general_query`: Grounded synthesis using Gemini 1.5 Flash (with factual deterministic fallback).
+- [x] RESTful API Endpoints (`analytics.routes.ts` & `aiAssistant.routes.ts`):
+  - `GET /api/analytics/overview`: High-level recruitment KPIs, funnel, trends, and job metrics with date presets (`7d`, `30d`, `90d`, `1y`, `all`) and job filtering.
+  - `GET /api/analytics/funnel`: Detailed hiring funnel stage conversion and drop-off counts.
+  - `GET /api/analytics/job-metrics`: Sourcing and conversion metrics by job opening.
+  - `GET /api/analytics/time-to-hire`: Time-to-hire statistics.
+  - `GET /api/analytics/export`: Formats CSV or JSON summary reports for external auditing.
+  - `POST /api/assistant/query`: Processes natural language recruiting queries with safety guardrails.
+  - `GET /api/assistant/quick-prompts`: Provides recommended prompt chips.
+- [x] UI & Frontend Experiences (`RecruiterAnalyticsPage.tsx`):
+  - Top header with time-range preset selector (`7d`, `30d`, `90d`, `1y`, `all`), job opening filter dropdown, and CSV export button.
+  - 8 core KPI cards: Total Applications, Active Jobs, Shortlisted Candidates, Interviews Scheduled, Hired, Rejected, Conversion Rate, and Average Time-to-Hire.
+  - Visual Recharts:
+    - Hiring Funnel Bar Chart with brand styling (`#FF6B02`) and stage conversion percentages.
+    - Application Velocity Trends Area Chart with gradient fill and date tooltips.
+  - Job-Wise Performance Table: Sortable and searchable table with status pills, application volumes, conversion rates, and AI match badges.
+  - Interactive AI Copilot Modal / Drawer:
+    - Real-time chat dialogue with assistant welcome message, suggested prompt chips, and message history.
+    - Quick prompt chips for instant pipeline lookups.
+    - Read-only security badge affirming zero hallucination and strict tenant grounding.
+- [x] Automated Integration Tests (`server/src/analytics.test.ts`):
+  - 17 comprehensive tests verifying recruiter workspace setup, multi-job application seeding, pipeline stage progression, overview KPI calculations, hiring funnel drop-off analysis, time-to-hire computation, job-wise metrics, date range filtering, CSV/JSON report exports, AI Assistant intents A through F, safety guardrails preventing write operations, quick prompts endpoint, applicant RBAC rejection (403), and foreign workspace isolation.
+  - **102/102 tests passing across all 9 backend test suites. 0 build errors across client and server.**
+
+---
+
 ### Key Architectural Decisions
 1. **Monorepo / Workspace Layout**: Client and server are organized as distinct npm workspaces sharing unified root scripts (`npm run dev`, `npm run build`, `npm test`).
 2. **Resume Parsing Strategy**: Hybrid approach using Python's high-fidelity libraries (`PyMuPDF` for vector/layout text in PDFs and `python-docx` for Word documents) via a clean subprocess/IPC boundary, feeding structured text directly into the Node.js Gemini AI screening engine.
