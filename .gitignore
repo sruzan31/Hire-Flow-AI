@@ -49,3 +49,5 @@ Thumbs.db
 .idea/
 *.sublime-project
 *.sublime-workspace
+test-results/
+playwright-report/

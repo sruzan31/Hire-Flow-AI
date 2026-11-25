@@ -89,14 +89,21 @@ export async function uploadAndParseResume(req: Request, res: Response): Promise
       applicationId,
     });
 
+    if (parsedResume.status === 'failed') {
+      res.status(400).json({
+        success: false,
+        message: parsedResume.statusMessage || 'Resume verification or parsing failed',
+        data: { resume: parsedResume },
+      });
+      return;
+    }
+
     res.status(200).json({
       success: true,
       message:
         parsedResume.status === 'completed'
           ? 'Resume parsed and structured successfully'
-          : parsedResume.status === 'manual_review_required'
-          ? 'Resume parsed with uncertainty; manual review recommended'
-          : 'Resume uploaded but parsing failed',
+          : 'Resume parsed with uncertainty; manual review recommended',
       data: {
         resume: parsedResume,
       },

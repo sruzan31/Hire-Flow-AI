@@ -16,6 +16,7 @@
     "lint": "npm run lint --workspace=server && npm run lint --workspace=client"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "concurrently": "^9.1.2"
   },
   "keywords": [
