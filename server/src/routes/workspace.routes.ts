@@ -10,6 +10,9 @@ import {
   updateMemberRole,
   removeMember,
   acceptInvite,
+  getWorkspaceSubscription,
+  changeWorkspacePlan,
+  submitSalesInquiry,
 } from '../controllers/workspace.controller.js';
 import {
   requireAuth,
@@ -59,4 +62,22 @@ workspaceRouter.delete(
   requireWorkspace,
   requireWorkspaceRole(['owner', 'admin']),
   removeMember
+);
+
+// Subscription & Plan Limits
+workspaceRouter.get(
+  '/:workspaceId/subscription',
+  requireWorkspace,
+  getWorkspaceSubscription
+);
+workspaceRouter.post(
+  '/:workspaceId/subscription/change-plan',
+  requireWorkspace,
+  requireWorkspaceRole(['owner', 'admin']),
+  changeWorkspacePlan
+);
+workspaceRouter.post(
+  '/:workspaceId/subscription/sales-inquiry',
+  requireWorkspace,
+  submitSalesInquiry
 );

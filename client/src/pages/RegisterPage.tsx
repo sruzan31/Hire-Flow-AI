@@ -1,9 +1,18 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Sparkles, Mail, Lock, User, Building2, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
+import {
+  Mail,
+  Lock,
+  User,
+  Building2,
+  ArrowRight,
+  ShieldCheck,
+  AlertCircle,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAuth } from '@/context/AuthContext';
 
 export function RegisterPage() {
@@ -12,6 +21,8 @@ export function RegisterPage() {
   const [email, setEmail] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -23,6 +34,10 @@ export function RegisterPage() {
     e.preventDefault();
     if (!agreed) {
       setErrorMessage('Please accept the Terms of Service to continue.');
+      return;
+    }
+    if (confirmPassword && password !== confirmPassword) {
+      setErrorMessage('Passwords do not match.');
       return;
     }
     setErrorMessage(null);
@@ -50,112 +65,149 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between p-4 sm:p-6 lg:p-8">
-      {/* Top Navbar */}
-      <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-2">
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#FF6B02] via-orange-500 to-amber-400 p-0.5 flex items-center justify-center shadow-md shadow-[#FF6B02]/25">
-            <Sparkles className="w-4 h-4 text-[#020108]" />
-          </div>
-          <span className="font-extrabold text-sm tracking-tight text-foreground">
-            HIRE FLOW AI
-          </span>
+    <div className="min-h-screen bg-[#FFFFFF] text-[#111111] flex flex-col justify-between p-4 sm:p-6 lg:p-8 font-sans">
+      {/* Top Header */}
+      <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-2 border-b border-[#E5E5E5] pb-4">
+        <Link to="/" className="text-lg font-semibold tracking-[-0.03em] text-[#111111] hover:opacity-80 transition-opacity">
+          Hire Flow AI
         </Link>
-        <ThemeToggle />
+        <Link to="/" className="text-xs font-semibold text-[#777777] hover:text-[#111111] transition-colors">
+          &larr; Back to Platform
+        </Link>
       </div>
 
       {/* Main Registration Container */}
-      <div className="w-full max-w-md mx-auto my-auto">
-        <div className="rounded-2xl border border-border/80 bg-card p-6 sm:p-8 shadow-2xl">
+      <div className="w-full max-w-md mx-auto my-auto py-8">
+        <div className="rounded-[24px] border border-[#E5E5E5] bg-[#FFFFFF] p-6 sm:p-8 shadow-ios-md transition-all duration-300">
           {/* Header */}
           <div className="text-center mb-6">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
               Create Your Account
             </h1>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs text-[#777777] mt-1.5">
               Join Hire Flow AI as a Recruiter or Job Applicant
             </p>
           </div>
 
           {/* Error Alert */}
           {errorMessage && (
-            <div className="mb-4 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-xs text-destructive flex items-center gap-2">
+            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {/* Role Selector Tabs */}
-          <div className="grid grid-cols-2 p-1 rounded-xl bg-secondary/50 border border-border/60 mb-6 text-xs font-semibold">
+          <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] mb-6 text-xs font-semibold">
             <button
               type="button"
               onClick={() => setRole('recruiter')}
-              className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition ${
+              className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all duration-200 ease-ios active:scale-95 ${
                 role === 'recruiter'
-                  ? 'bg-[#FF6B02]/15 text-[#FF6B02] border border-[#FF6B02]/30 shadow-sm'
-                  : 'text-[#77717F] hover:text-[#F5F3F7]'
+                  ? 'bg-[#111111] text-white shadow-xs'
+                  : 'text-[#777777] hover:text-[#111111]'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#FF6B02]" />
+              <ShieldCheck className="w-3.5 h-3.5" />
               <span>Hiring Manager</span>
             </button>
             <button
               type="button"
               onClick={() => setRole('applicant')}
-              className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition ${
+              className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all duration-200 ease-ios active:scale-95 ${
                 role === 'applicant'
-                  ? 'bg-[#FF6B02]/15 text-[#FF6B02] border border-[#FF6B02]/30 shadow-sm'
-                  : 'text-[#77717F] hover:text-[#F5F3F7]'
+                  ? 'bg-[#111111] text-white shadow-xs'
+                  : 'text-[#777777] hover:text-[#111111]'
               }`}
             >
-              <User className="w-3.5 h-3.5 text-[#FF6B02]" />
+              <User className="w-3.5 h-3.5" />
               <span>Job Seeker</span>
             </button>
           </div>
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            <Input
-              label="Full Name"
-              type="text"
-              required
-              placeholder="Sarah Connor"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              leftIcon={<User className="w-4 h-4" />}
-            />
-
-            <Input
-              label="Email Address"
-              type="email"
-              required
-              placeholder="sarah@company.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              leftIcon={<Mail className="w-4 h-4" />}
-            />
-
-            {role === 'recruiter' && (
+            <div className="space-y-1.5">
+              <label htmlFor="full-name" className="block text-xs font-semibold text-[#111111]">
+                Full Name
+              </label>
               <Input
-                label="Company / Workspace Name"
+                id="full-name"
                 type="text"
                 required
-                placeholder="Acme Technologies"
-                value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
-                leftIcon={<Building2 className="w-4 h-4" />}
+                placeholder="Sarah Connor"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                leftIcon={<User className="w-4 h-4 text-[#777777]" />}
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="email-address" className="block text-xs font-semibold text-[#111111]">
+                Email Address
+              </label>
+              <Input
+                id="email-address"
+                type="email"
+                required
+                placeholder="sarah@company.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                leftIcon={<Mail className="w-4 h-4 text-[#777777]" />}
+              />
+            </div>
+
+            {role === 'recruiter' && (
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[#111111]">
+                  Organization / Company Name
+                </label>
+                <Input
+                  type="text"
+                  required
+                  placeholder="Acme Technologies"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  leftIcon={<Building2 className="w-4 h-4 text-[#777777]" />}
+                />
+              </div>
             )}
 
-            <Input
-              label="Password (min 8 characters)"
-              type="password"
-              required
-              placeholder="••••••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              leftIcon={<Lock className="w-4 h-4" />}
-            />
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-[#111111]">
+                Password (min 8 characters)
+              </label>
+              <Input
+                type={showPassword ? 'text' : 'password'}
+                required
+                placeholder="••••••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                leftIcon={<Lock className="w-4 h-4 text-[#777777]" />}
+                rightIcon={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="text-[#777777] hover:text-[#111111]"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                }
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-[#111111]">
+                Confirm Password
+              </label>
+              <Input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="••••••••••••"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                leftIcon={<Lock className="w-4 h-4 text-[#777777]" />}
+              />
+            </div>
 
             <div className="flex items-start gap-2 text-xs pt-1">
               <input
@@ -164,10 +216,10 @@ export function RegisterPage() {
                 required
                 checked={agreed}
                 onChange={(e) => setAgreed(e.target.checked)}
-                className="mt-0.5 rounded border-border text-primary focus:ring-primary/20"
+                className="mt-0.5 rounded border-[#E5E5E5] text-[#111111] focus:ring-[#111111]"
               />
-              <label htmlFor="terms" className="text-muted-foreground cursor-pointer select-none leading-tight">
-                I agree to the <span className="text-foreground underline">Terms of Service</span> and <span className="text-foreground underline">Privacy Policy</span>
+              <label htmlFor="terms" className="text-[#777777] cursor-pointer select-none leading-tight">
+                I agree to the <span className="text-[#111111] underline">Terms of Service</span> and <span className="text-[#111111] underline">Privacy Policy</span>
               </label>
             </div>
 
@@ -183,9 +235,9 @@ export function RegisterPage() {
           </form>
 
           {/* Sign in prompt */}
-          <div className="text-center mt-6 text-xs text-muted-foreground">
+          <div className="text-center mt-6 text-xs text-[#777777]">
             Already have an account?{' '}
-            <Link to="/login" className="text-primary font-semibold hover:underline">
+            <Link to="/login" className="text-[#111111] font-bold underline hover:text-[#202124]">
               Sign in
             </Link>
           </div>
@@ -193,8 +245,8 @@ export function RegisterPage() {
       </div>
 
       {/* Footer */}
-      <footer className="text-center text-xs text-muted-foreground py-2">
-        Hire Flow AI &copy; 2026. Secure Recruiter & Applicant Authentication.
+      <footer className="text-center text-xs text-[#777777] py-2 border-t border-[#E5E5E5]">
+        Hire Flow AI &copy; {new Date().getFullYear()}. Secure Recruiter & Applicant Authentication.
       </footer>
     </div>
   );

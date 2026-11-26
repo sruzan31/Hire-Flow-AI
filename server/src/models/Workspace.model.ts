@@ -18,7 +18,8 @@ export interface IWorkspace extends Document {
   companySize?: string;
   location?: string;
   ownerId: mongoose.Types.ObjectId;
-  plan: 'starter' | 'growth' | 'enterprise';
+  plan: 'free' | 'starter' | 'growth' | 'business' | 'professional' | 'enterprise';
+  billingCycle?: 'monthly' | 'yearly';
   defaultScreeningWeights: IScreeningWeights;
   settings: {
     allowMemberInvites: boolean;
@@ -77,8 +78,13 @@ const WorkspaceSchema = new Schema<IWorkspace>(
     },
     plan: {
       type: String,
-      enum: ['starter', 'growth', 'enterprise'],
+      enum: ['free', 'starter', 'growth', 'business', 'professional', 'enterprise'],
       default: 'growth',
+    },
+    billingCycle: {
+      type: String,
+      enum: ['monthly', 'yearly'],
+      default: 'monthly',
     },
     defaultScreeningWeights: {
       skills: { type: Number, default: 35 },

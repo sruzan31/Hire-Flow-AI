@@ -1,10 +1,20 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Sparkles, Mail, Lock, ArrowRight, ShieldCheck, User, AlertCircle, KeyRound, CheckCircle2 } from 'lucide-react';
+import {
+  Mail,
+  Lock,
+  ArrowRight,
+  ShieldCheck,
+  User,
+  AlertCircle,
+  KeyRound,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Dialog } from '@/components/ui/Dialog';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/services/api';
 
@@ -12,6 +22,7 @@ export function LoginPage() {
   const [role, setRole] = useState<'recruiter' | 'applicant'>('recruiter');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -83,84 +94,86 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between p-4 sm:p-6 lg:p-8">
-      {/* Top Navbar */}
-      <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-2">
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#FF6B02] via-orange-500 to-amber-400 p-0.5 flex items-center justify-center shadow-md shadow-[#FF6B02]/25">
-            <Sparkles className="w-4 h-4 text-[#020108]" />
-          </div>
-          <span className="font-extrabold text-sm tracking-tight text-foreground">
-            HIRE FLOW AI
-          </span>
+    <div className="min-h-screen bg-[#FFFFFF] text-[#111111] flex flex-col justify-between p-4 sm:p-6 lg:p-8 font-sans">
+      {/* Top Header */}
+      <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-2 border-b border-[#E5E5E5] pb-4">
+        <Link to="/" className="text-lg font-semibold tracking-[-0.03em] text-[#111111] hover:opacity-80 transition-opacity">
+          Hire Flow AI
         </Link>
-        <ThemeToggle />
+        <Link to="/" className="text-xs font-semibold text-[#777777] hover:text-[#111111] transition-colors">
+          &larr; Back to Platform
+        </Link>
       </div>
 
       {/* Main Auth Form Container */}
-      <div className="w-full max-w-md mx-auto my-auto">
-        <div className="rounded-2xl border border-border/80 bg-card p-6 sm:p-8 shadow-2xl">
+      <div className="w-full max-w-md mx-auto my-auto py-8">
+        <div className="rounded-[24px] border border-[#E5E5E5] bg-[#FFFFFF] p-6 sm:p-8 shadow-ios-md transition-all duration-300">
           {/* Header */}
           <div className="text-center mb-6">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
               Welcome Back
             </h1>
-            <p className="text-xs text-muted-foreground mt-1">
-              Sign in to your Hire Flow AI account
+            <p className="text-xs text-[#777777] mt-1.5">
+              Sign in to continue your hiring workflow.
             </p>
           </div>
 
           {/* Error Alert */}
           {errorMessage && (
-            <div className="mb-4 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-xs text-destructive flex items-center gap-2">
+            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {/* Role Selector Tabs */}
-          <div className="grid grid-cols-2 p-1 rounded-xl bg-secondary/50 border border-border/60 mb-6 text-xs font-semibold">
+          <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] mb-6 text-xs font-semibold">
             <button
               type="button"
               onClick={() => setRole('recruiter')}
-              className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition ${
+              className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all duration-200 ease-ios active:scale-95 ${
                 role === 'recruiter'
-                  ? 'bg-[#FF6B02]/15 text-[#FF6B02] border border-[#FF6B02]/30 shadow-sm'
-                  : 'text-[#77717F] hover:text-[#F5F3F7]'
+                  ? 'bg-[#111111] text-white shadow-xs'
+                  : 'text-[#777777] hover:text-[#111111]'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#FF6B02]" />
-              <span>Recruiter</span>
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Hiring Manager</span>
             </button>
             <button
               type="button"
               onClick={() => setRole('applicant')}
-              className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition ${
+              className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all duration-200 ease-ios active:scale-95 ${
                 role === 'applicant'
-                  ? 'bg-[#FF6B02]/15 text-[#FF6B02] border border-[#FF6B02]/30 shadow-sm'
-                  : 'text-[#77717F] hover:text-[#F5F3F7]'
+                  ? 'bg-[#111111] text-white shadow-xs'
+                  : 'text-[#777777] hover:text-[#111111]'
               }`}
             >
-              <User className="w-3.5 h-3.5 text-[#FF6B02]" />
-              <span>Applicant</span>
+              <User className="w-3.5 h-3.5" />
+              <span>Job Seeker</span>
             </button>
           </div>
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            <Input
-              label="Email Address"
-              type="email"
-              required
-              placeholder={role === 'recruiter' ? 'sarah.recruiter@cyberdyne.io' : 'alex.applicant@domain.com'}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              leftIcon={<Mail className="w-4 h-4" />}
-            />
+            <div className="space-y-1.5">
+              <label htmlFor="email-address" className="block text-xs font-semibold text-[#111111]">
+                Email Address
+              </label>
+              <Input
+                id="email-address"
+                type="email"
+                required
+                placeholder={role === 'recruiter' ? 'sarah.recruiter@domain.com' : 'alex.applicant@domain.com'}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                leftIcon={<Mail className="w-4 h-4 text-[#777777]" />}
+              />
+            </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-300">
+                <label className="text-xs font-semibold text-[#111111]">
                   Password
                 </label>
                 <button
@@ -171,28 +184,39 @@ export function LoginPage() {
                     setForgotSuccess(null);
                     setDevResetToken(null);
                   }}
-                  className="text-[11px] text-primary hover:underline"
+                  className="text-[11px] text-[#777777] hover:text-[#111111] underline transition-colors"
                 >
                   Forgot password?
                 </button>
               </div>
-              <Input
-                type="password"
-                required
-                placeholder="••••••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                leftIcon={<Lock className="w-4 h-4" />}
-              />
+              <div className="relative">
+                <Input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  placeholder="••••••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  leftIcon={<Lock className="w-4 h-4 text-[#777777]" />}
+                  rightIcon={
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="text-[#777777] hover:text-[#111111]"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  }
+                />
+              </div>
             </div>
 
             <div className="flex items-center justify-between text-xs pt-1">
-              <label className="flex items-center gap-2 cursor-pointer select-none text-muted-foreground">
+              <label className="flex items-center gap-2 cursor-pointer select-none text-[#777777]">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="rounded border-border text-primary focus:ring-primary/20"
+                  className="rounded border-[#E5E5E5] text-[#111111] focus:ring-[#111111]"
                 />
                 <span>Remember me for 30 days</span>
               </label>
@@ -210,9 +234,9 @@ export function LoginPage() {
           </form>
 
           {/* Sign up prompt */}
-          <div className="text-center mt-6 text-xs text-muted-foreground">
+          <div className="text-center mt-6 text-xs text-[#777777]">
             Don't have an account yet?{' '}
-            <Link to="/register" className="text-primary font-semibold hover:underline">
+            <Link to="/register" className="text-[#111111] font-bold underline hover:text-[#202124]">
               Create an account
             </Link>
           </div>
@@ -229,13 +253,13 @@ export function LoginPage() {
       >
         <div className="space-y-4 pt-2">
           {resetSuccess ? (
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 flex items-center gap-2">
+            <div className="p-3 rounded bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{resetSuccess}</span>
             </div>
           ) : devResetToken ? (
             <form onSubmit={handleResetPassword} className="space-y-3">
-              <div className="p-3 rounded-xl bg-[#FF6B02]/10 border border-[#FF6B02]/25 text-xs text-[#FF6B02] font-mono">
+              <div className="p-3 rounded bg-[#F5F6F7] border border-[#E5E5E5] text-xs text-[#111111] font-mono">
                 Development Token Generated: {devResetToken}
               </div>
               <Input
@@ -254,7 +278,7 @@ export function LoginPage() {
           ) : (
             <form onSubmit={handleForgotPassword} className="space-y-4">
               {forgotSuccess && (
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400">
+                <div className="p-3 rounded bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
                   {forgotSuccess}
                 </div>
               )}
@@ -267,7 +291,7 @@ export function LoginPage() {
                 onChange={(e) => setForgotEmail(e.target.value)}
                 leftIcon={<Mail className="w-4 h-4" />}
               />
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E5E5E5]">
                 <Button variant="outline" size="sm" type="button" onClick={() => setForgotModalOpen(false)}>
                   Cancel
                 </Button>
@@ -281,8 +305,8 @@ export function LoginPage() {
       </Dialog>
 
       {/* Footer */}
-      <footer className="text-center text-xs text-muted-foreground py-2">
-        Hire Flow AI &copy; 2026. Secure Recruiter & Applicant Authentication.
+      <footer className="text-center text-xs text-[#777777] py-2 border-t border-[#E5E5E5]">
+        Hire Flow AI &copy; {new Date().getFullYear()}. Secure Recruiter & Applicant Authentication.
       </footer>
     </div>
   );

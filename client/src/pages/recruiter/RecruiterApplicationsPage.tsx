@@ -380,7 +380,7 @@ export function RecruiterApplicationsPage() {
             {/* Internal Recruiter Notes (Confidential) */}
             <div className="space-y-3 pt-2 border-t border-border/40">
               <div className="flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-[#FF6B02]" />
+                <MessageSquare className="w-4 h-4 text-[#111111]" />
                 <h4 className="text-xs font-bold text-foreground">
                   Internal Recruiter Notes (Confidential)
                 </h4>

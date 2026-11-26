@@ -16,7 +16,7 @@ export function ThemeToggle() {
       {resolvedTheme === 'dark' ? (
         <Sun className="w-4 h-4 text-amber-400 transition-transform duration-200 hover:rotate-45" />
       ) : (
-        <Moon className="w-4 h-4 text-[#FF6B02] transition-transform duration-200 hover:-rotate-12" />
+        <Moon className="w-4 h-4 text-[#111111] transition-transform duration-200 hover:-rotate-12" />
       )}
     </Button>
   );

@@ -24,7 +24,8 @@ export interface Workspace {
   industry?: string;
   companySize?: string;
   location?: string;
-  plan: 'starter' | 'growth' | 'enterprise';
+  plan: 'free' | 'starter' | 'growth' | 'business' | 'professional' | 'enterprise';
+  billingCycle?: 'monthly' | 'yearly';
   defaultScreeningWeights?: {
     skills: number;
     experience: number;
@@ -91,6 +92,9 @@ export interface Job {
   preferredSkills: string[];
   location: string;
   isRemote: boolean;
+  workplaceType?: 'remote' | 'hybrid' | 'on-site';
+  vacancies?: number;
+  deadline?: string;
   employmentType: EmploymentType;
   experienceLevel: ExperienceLevel;
   yearsExperience: {
@@ -115,6 +119,17 @@ export interface Job {
   closedAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface JobPerformanceMetrics {
+  totalApplications: number;
+  shortlistedCount: number;
+  interviewCount: number;
+  selectedCount: number;
+  interviewConversion: number;
+  offerConversion: number;
+  pipelineSummary: Record<string, number>;
+  applicationTrends: Array<{ date: string; count: number }>;
 }
 
 export type ApplicationStage =

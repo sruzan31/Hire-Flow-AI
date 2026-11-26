@@ -14,14 +14,14 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const variants = {
-    default: 'bg-[#FF6B02]/10 text-[#FF6B02] border-[#FF6B02]/30',
-    secondary: 'bg-[#17141F] text-[#F5F3F7] border-[#292532]',
-    success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    warning: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-    destructive: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-    outline: 'border border-[#292532] text-[#77717F] bg-transparent',
-    cyan: 'bg-[#FF6B02]/10 text-[#FF6B02] border-[#FF6B02]/30',
-    purple: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+    default: 'bg-[#111111] text-[#FFFFFF] border-[#111111]',
+    secondary: 'bg-[#F5F6F7] text-[#111111] border-[#E5E5E5]',
+    success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    warning: 'bg-amber-50 text-amber-800 border-amber-200',
+    destructive: 'bg-rose-50 text-rose-800 border-rose-200',
+    outline: 'border border-[#E5E5E5] text-[#777777] bg-white',
+    cyan: 'bg-[#F5F6F7] text-[#111111] border-[#E5E5E5]',
+    purple: 'bg-slate-100 text-slate-800 border-[#E5E5E5]',
   };
 
   const sizes = {

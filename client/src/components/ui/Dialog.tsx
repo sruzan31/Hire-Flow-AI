@@ -10,7 +10,7 @@ export interface DialogProps {
   description?: string;
   children: React.ReactNode;
   className?: string;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl';
 }
 
 export function Dialog({
@@ -38,6 +38,10 @@ export function Dialog({
     lg: 'max-w-lg',
     xl: 'max-w-xl',
     '2xl': 'max-w-2xl',
+    '3xl': 'max-w-3xl',
+    '4xl': 'max-w-4xl',
+    '5xl': 'max-w-5xl',
+    '6xl': 'max-w-6xl',
   };
 
   return (
@@ -56,12 +60,12 @@ export function Dialog({
 
           {/* Modal Card */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
-              'relative z-10 w-full rounded-2xl border border-[#292532] bg-[#17141F] p-6 shadow-2xl shadow-black/80 text-[#F5F3F7]',
+              'relative z-10 w-full rounded-3xl border border-[#E5E5E5]/80 bg-[#FFFFFF]/95 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl shadow-black/10 text-[#111111]',
               maxW[maxWidth],
               className
             )}
@@ -81,7 +85,7 @@ export function Dialog({
               </div>
               <button
                 onClick={onClose}
-                className="rounded-lg p-1 text-[#77717F] hover:bg-[#0D0B14] hover:text-[#FF6B02] transition"
+                className="rounded-lg p-1 text-[#777777] hover:bg-[#F5F6F7] hover:text-[#111111] transition"
               >
                 <X className="w-4 h-4" />
               </button>

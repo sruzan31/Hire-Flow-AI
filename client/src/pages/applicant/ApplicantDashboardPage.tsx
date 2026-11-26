@@ -72,7 +72,7 @@ export function ApplicantDashboardPage() {
       {/* Welcome Banner */}
       <div className="p-6 rounded-2xl bg-gradient-to-r from-card via-card to-primary/10 border border-border/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FF6B02]/15 text-[#FF6B02] border border-[#FF6B02]/30 text-[11px] font-mono mb-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#111111]/15 text-[#111111] border border-[#111111]/30 text-[11px] font-mono mb-2">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Applicant Career Dashboard</span>
           </div>

@@ -3,6 +3,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { RecruiterRoute, ApplicantRoute } from './components/auth/ProtectedRoutes';
 import { LandingPage } from './pages/LandingPage';
+import { PricingPage } from './pages/PricingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { RecruiterLayout } from './layouts/RecruiterLayout';
@@ -31,8 +32,10 @@ export function App() {
           <Routes>
             {/* Public Authentication, Landing & Job Detail Routes */}
             <Route path="/" element={<LandingPage />} />
+            <Route path="/pricing" element={<PricingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/dashboard" element={<Navigate to="/recruiter/overview" replace />} />
             <Route path="/jobs/:jobSlug" element={<PublicJobPage />} />
 
             {/* Recruiter Workspace Routes (10 Modules - Protected by RecruiterRoute) */}

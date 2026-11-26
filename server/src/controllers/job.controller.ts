@@ -3,6 +3,8 @@ import { z } from 'zod';
 import mongoose from 'mongoose';
 import { Job, IJob, JobStatus } from '../models/Job.model.js';
 import { Workspace } from '../models/Workspace.model.js';
+import { Application } from '../models/Application.model.js';
+import { getNormalizedPlan } from '../config/plans.config.js';
 
 // Screening Weights Schema with total = 100 validation
 const screeningWeightsSchema = z
@@ -53,6 +55,9 @@ export const createJobSchema = z.object({
   preferredSkills: z.array(z.string()).default([]),
   location: z.string().min(2, 'Location is required'),
   isRemote: z.boolean().default(false),
+  workplaceType: z.enum(['remote', 'hybrid', 'on-site']).default('remote'),
+  vacancies: z.number().min(1).default(1),
+  deadline: z.string().optional().nullable(),
   employmentType: z
     .enum(['full-time', 'part-time', 'contract', 'internship', 'temporary'])
     .default('full-time'),
@@ -127,6 +132,26 @@ export async function createJob(req: Request, res: Response): Promise<void> {
   }
 
   const data = parsed.data;
+
+  // Plan Limit Check for Published Jobs
+  if (data.status === 'published') {
+    const plan = getNormalizedPlan(req.workspace.plan);
+    const activeJobsCount = await Job.countDocuments({
+      workspaceId: req.workspace._id,
+      status: 'published',
+    });
+    if (activeJobsCount >= plan.limits.activeJobs) {
+      res.status(403).json({
+        success: false,
+        message: `Active job posting limit reached (${plan.limits.activeJobs} max on ${plan.name} plan). Please upgrade your subscription to publish more roles.`,
+        code: 'PLAN_LIMIT_REACHED',
+        limit: plan.limits.activeJobs,
+        current: activeJobsCount,
+      });
+      return;
+    }
+  }
+
   const slug = await generateJobSlug(data.title, req.workspace.slug);
 
   const job = await Job.create({
@@ -249,9 +274,78 @@ export async function getJobById(req: Request, res: Response): Promise<void> {
     return;
   }
 
+  // Aggregate database-backed recruitment metrics for this specific job
+  const [stageCounts, totalApps] = await Promise.all([
+    Application.aggregate([
+      { $match: { jobId: job._id } },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]),
+    Application.countDocuments({ jobId: job._id }),
+  ]);
+
+  const pipelineSummary: Record<string, number> = {
+    applied: 0,
+    screening: 0,
+    shortlisted: 0,
+    interview: 0,
+    selected: 0,
+    rejected: 0,
+  };
+
+  stageCounts.forEach((s) => {
+    if (pipelineSummary[s._id] !== undefined) {
+      pipelineSummary[s._id] = s.count;
+    }
+  });
+
+  const shortlistedCount =
+    (pipelineSummary.shortlisted || 0) +
+    (pipelineSummary.interview || 0) +
+    (pipelineSummary.selected || 0);
+  const interviewCount = (pipelineSummary.interview || 0) + (pipelineSummary.selected || 0);
+  const selectedCount = pipelineSummary.selected || 0;
+
+  const interviewConversion = totalApps > 0 ? Math.round((interviewCount / totalApps) * 100) : 0;
+  const offerConversion = totalApps > 0 ? Math.round((selectedCount / totalApps) * 100) : 0;
+
+  // 14-day application trends for this job
+  const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+  const rawTrends = await Application.aggregate([
+    {
+      $match: {
+        jobId: job._id,
+        submittedAt: { $gte: fourteenDaysAgo },
+      },
+    },
+    {
+      $group: {
+        _id: { $dateToString: { format: '%Y-%m-%d', date: '$submittedAt' } },
+        count: { $sum: 1 },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ]);
+
+  const applicationTrends = rawTrends.map((t) => ({
+    date: t._id,
+    count: t.count,
+  }));
+
   res.status(200).json({
     success: true,
-    data: { job },
+    data: {
+      job,
+      metrics: {
+        totalApplications: totalApps,
+        shortlistedCount,
+        interviewCount,
+        selectedCount,
+        interviewConversion,
+        offerConversion,
+        pipelineSummary,
+        applicationTrends,
+      },
+    },
   });
 }
 
@@ -279,6 +373,21 @@ export async function updateJob(req: Request, res: Response): Promise<void> {
 
   // Handle status transitions
   if (data.status === 'published' && existingJob.status !== 'published') {
+    const plan = getNormalizedPlan(req.workspace?.plan);
+    const activeJobsCount = await Job.countDocuments({
+      workspaceId,
+      status: 'published',
+    });
+    if (activeJobsCount >= plan.limits.activeJobs) {
+      res.status(403).json({
+        success: false,
+        message: `Active job posting limit reached (${plan.limits.activeJobs} max on ${plan.name} plan). Please upgrade your subscription to publish more roles.`,
+        code: 'PLAN_LIMIT_REACHED',
+        limit: plan.limits.activeJobs,
+        current: activeJobsCount,
+      });
+      return;
+    }
     (data as any).publishedAt = new Date();
   } else if (data.status === 'closed' && existingJob.status !== 'closed') {
     (data as any).closedAt = new Date();
@@ -305,6 +414,27 @@ export async function updateJobStatus(req: Request, res: Response): Promise<void
   if (!['draft', 'published', 'paused', 'closed'].includes(status)) {
     res.status(400).json({ success: false, message: 'Invalid status transition' });
     return;
+  }
+
+  if (status === 'published' && req.workspace) {
+    const existing = await Job.findOne({ _id: jobId, workspaceId });
+    if (existing && existing.status !== 'published') {
+      const plan = getNormalizedPlan(req.workspace.plan);
+      const activeJobsCount = await Job.countDocuments({
+        workspaceId,
+        status: 'published',
+      });
+      if (activeJobsCount >= plan.limits.activeJobs) {
+        res.status(403).json({
+          success: false,
+          message: `Active job posting limit reached (${plan.limits.activeJobs} max on ${plan.name} plan). Please upgrade your subscription to publish more roles.`,
+          code: 'PLAN_LIMIT_REACHED',
+          limit: plan.limits.activeJobs,
+          current: activeJobsCount,
+        });
+        return;
+      }
+    }
   }
 
   const updateFields: any = { status };

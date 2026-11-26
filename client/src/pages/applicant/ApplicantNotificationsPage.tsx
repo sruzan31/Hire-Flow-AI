@@ -129,33 +129,33 @@ export function ApplicantNotificationsPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-[#F5F3F7]">
+            <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
               Alerts & Scheduled Interviews
             </h1>
-            <Badge variant="outline" className="border-[#FF6B02]/30 text-[#FF6B02] bg-[#FF6B02]/10">
+            <Badge variant="outline" className="border-[#111111]/30 text-[#111111] bg-[#111111]/10">
               Candidate Hub
             </Badge>
           </div>
-          <p className="text-sm text-[#77717F] mt-1">
+          <p className="text-sm text-[#777777] mt-1">
             Stay informed on application status updates, invitation confirmations, and interviewer communications.
           </p>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center gap-2 bg-[#17141F] p-1.5 rounded-xl border border-[#292532]">
+        <div className="flex items-center gap-2 bg-[#FFFFFF] p-1.5 rounded-xl border border-[#E5E5E5]">
           <button
             onClick={() => setActiveTab('notifications')}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
               activeTab === 'notifications'
-                ? 'bg-[#FF6B02] text-[#020108]'
-                : 'text-[#77717F] hover:text-[#F5F3F7]'
+                ? 'bg-[#111111] text-white'
+                : 'text-[#777777] hover:text-[#111111]'
             }`}
           >
             <Bell className="w-3.5 h-3.5" />
             Notifications
             {unreadCount > 0 && (
               <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                activeTab === 'notifications' ? 'bg-[#020108] text-[#FF6B02]' : 'bg-[#FF6B02] text-[#020108]'
+                activeTab === 'notifications' ? 'bg-[#FFFFFF] text-[#111111]' : 'bg-[#111111] text-white'
               }`}>
                 {unreadCount}
               </span>
@@ -165,15 +165,15 @@ export function ApplicantNotificationsPage() {
             onClick={() => setActiveTab('interviews')}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
               activeTab === 'interviews'
-                ? 'bg-[#FF6B02] text-[#020108]'
-                : 'text-[#77717F] hover:text-[#F5F3F7]'
+                ? 'bg-[#111111] text-white'
+                : 'text-[#777777] hover:text-[#111111]'
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
             Interviews
             {interviews.length > 0 && (
               <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                activeTab === 'interviews' ? 'bg-[#020108] text-[#FF6B02]' : 'bg-[#292532] text-[#F5F3F7]'
+                activeTab === 'interviews' ? 'bg-[#FFFFFF] text-[#111111]' : 'bg-[#292532] text-[#111111]'
               }`}>
                 {interviews.length}
               </span>
@@ -184,22 +184,22 @@ export function ApplicantNotificationsPage() {
 
       {loading ? (
         <div className="space-y-4">
-          <Skeleton className="h-20 w-full rounded-2xl bg-[#17141F]" />
-          <Skeleton className="h-20 w-full rounded-2xl bg-[#17141F]" />
-          <Skeleton className="h-20 w-full rounded-2xl bg-[#17141F]" />
+          <Skeleton className="h-20 w-full rounded-2xl bg-[#FFFFFF]" />
+          <Skeleton className="h-20 w-full rounded-2xl bg-[#FFFFFF]" />
+          <Skeleton className="h-20 w-full rounded-2xl bg-[#FFFFFF]" />
         </div>
       ) : activeTab === 'notifications' ? (
         /* Notifications Feed */
         <div className="space-y-4">
           {/* Controls Bar */}
-          <div className="flex items-center justify-between pb-2 border-b border-[#292532]">
+          <div className="flex items-center justify-between pb-2 border-b border-[#E5E5E5]">
             <div className="flex items-center gap-2 text-xs">
               <button
                 onClick={() => setFilter('all')}
                 className={`px-3 py-1 rounded-lg font-medium transition ${
                   filter === 'all'
-                    ? 'bg-[#17141F] text-[#F5F3F7] border border-[#292532]'
-                    : 'text-[#77717F] hover:text-[#F5F3F7]'
+                    ? 'bg-[#FFFFFF] text-[#111111] border border-[#E5E5E5]'
+                    : 'text-[#777777] hover:text-[#111111]'
                 }`}
               >
                 All ({notifications.length})
@@ -208,8 +208,8 @@ export function ApplicantNotificationsPage() {
                 onClick={() => setFilter('unread')}
                 className={`px-3 py-1 rounded-lg font-medium transition ${
                   filter === 'unread'
-                    ? 'bg-[#17141F] text-[#F5F3F7] border border-[#292532]'
-                    : 'text-[#77717F] hover:text-[#F5F3F7]'
+                    ? 'bg-[#FFFFFF] text-[#111111] border border-[#E5E5E5]'
+                    : 'text-[#777777] hover:text-[#111111]'
                 }`}
               >
                 Unread ({unreadCount})
@@ -221,7 +221,7 @@ export function ApplicantNotificationsPage() {
                 variant="outline"
                 size="sm"
                 onClick={handleMarkAllAsRead}
-                className="text-xs border-[#292532] hover:border-[#FF6B02]/50 text-[#F5F3F7]"
+                className="text-xs border-[#E5E5E5] hover:border-[#111111]/50 text-[#111111]"
               >
                 <Check className="w-3.5 h-3.5 mr-1.5 text-emerald-400" />
                 Mark all as read
@@ -231,7 +231,7 @@ export function ApplicantNotificationsPage() {
 
           {filteredNotifications.length === 0 ? (
             <EmptyState
-              icon={<Bell className="w-10 h-10 text-[#FF6B02]" />}
+              icon={<Bell className="w-10 h-10 text-[#111111]" />}
               title="No Notifications Yet"
               description={
                 filter === 'unread'
@@ -249,13 +249,13 @@ export function ApplicantNotificationsPage() {
                     onClick={() => !notif.read && handleMarkAsRead(notifId)}
                     className={`p-4 rounded-2xl border transition flex items-start gap-4 ${
                       notif.read
-                        ? 'bg-[#17141F]/60 border-[#292532] hover:border-[#292532]/80'
-                        : 'bg-[#17141F] border-[#FF6B02]/40 shadow-lg shadow-[#FF6B02]/5 cursor-pointer'
+                        ? 'bg-[#FFFFFF]/60 border-[#E5E5E5] hover:border-[#E5E5E5]/80'
+                        : 'bg-[#FFFFFF] border-[#111111]/40 shadow-lg shadow-[#FF6B02]/5 cursor-pointer'
                     }`}
                   >
-                    <div className="w-10 h-10 rounded-xl bg-[#0D0B14] border border-[#292532] flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] flex items-center justify-center shrink-0 mt-0.5">
                       {notif.type.includes('interview') ? (
-                        <Calendar className="w-5 h-5 text-[#FF6B02]" />
+                        <Calendar className="w-5 h-5 text-[#111111]" />
                       ) : notif.type.includes('shortlist') ? (
                         <UserCheck className="w-5 h-5 text-emerald-400" />
                       ) : notif.type.includes('reject') ? (
@@ -268,14 +268,14 @@ export function ApplicantNotificationsPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
                         <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-semibold text-[#F5F3F7]">
+                          <h4 className="text-sm font-semibold text-[#111111]">
                             {notif.title}
                           </h4>
                           {!notif.read && (
-                            <span className="w-2 h-2 rounded-full bg-[#FF6B02]" />
+                            <span className="w-2 h-2 rounded-full bg-[#111111]" />
                           )}
                         </div>
-                        <span className="text-xs text-[#77717F] font-mono">
+                        <span className="text-xs text-[#777777] font-mono">
                           {new Date(notif.createdAt).toLocaleString(undefined, {
                             month: 'short',
                             day: 'numeric',
@@ -285,15 +285,15 @@ export function ApplicantNotificationsPage() {
                         </span>
                       </div>
 
-                      <p className="text-sm text-[#77717F] leading-relaxed">
+                      <p className="text-sm text-[#777777] leading-relaxed">
                         {notif.message}
                       </p>
 
                       {/* Email Delivery Details Status Pill */}
                       {notif.emailDelivery?.attempted && (
                         <div className="mt-3 flex items-center gap-2">
-                          <div className="flex items-center gap-1.5 text-[11px] text-[#77717F] bg-[#0D0B14] px-2.5 py-1 rounded-lg border border-[#292532]">
-                            <Mail className="w-3 h-3 text-[#FF6B02]" />
+                          <div className="flex items-center gap-1.5 text-[11px] text-[#777777] bg-[#F5F6F7] px-2.5 py-1 rounded-lg border border-[#E5E5E5]">
+                            <Mail className="w-3 h-3 text-[#111111]" />
                             <span>Email Dispatch:</span>
                             {notif.emailDelivery.status === 'delivered' ? (
                               <span className="text-emerald-400 font-medium flex items-center gap-1">
@@ -323,7 +323,7 @@ export function ApplicantNotificationsPage() {
         <div className="space-y-4">
           {interviews.length === 0 ? (
             <EmptyState
-              icon={<Calendar className="w-10 h-10 text-[#FF6B02]" />}
+              icon={<Calendar className="w-10 h-10 text-[#111111]" />}
               title="No Scheduled Interviews"
               description="When a recruiter schedules an interview with you, it will appear here with Google Meet credentials and response options."
             />
@@ -335,20 +335,20 @@ export function ApplicantNotificationsPage() {
                 const scheduledDate = new Date(interview.scheduledAt);
 
                 return (
-                  <Card key={interviewId} className="bg-[#17141F] border-[#292532]">
-                    <CardHeader className="pb-3 border-b border-[#292532]/60">
+                  <Card key={interviewId} className="bg-[#FFFFFF] border-[#E5E5E5]">
+                    <CardHeader className="pb-3 border-b border-[#E5E5E5]/60">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                           <div className="flex items-center gap-2">
-                            <CardTitle className="text-base text-[#F5F3F7]">
+                            <CardTitle className="text-base text-[#111111]">
                               {interview.title}
                             </CardTitle>
-                            <Badge variant="outline" className="text-xs uppercase border-[#FF6B02]/30 text-[#FF6B02]">
+                            <Badge variant="outline" className="text-xs uppercase border-[#111111]/30 text-[#111111]">
                               {interview.roundType}
                             </Badge>
                           </div>
-                          <p className="text-xs text-[#77717F] mt-1">
-                            Position: <span className="text-[#F5F3F7]">{jobTitle}</span>
+                          <p className="text-xs text-[#777777] mt-1">
+                            Position: <span className="text-[#111111]">{jobTitle}</span>
                           </p>
                         </div>
 
@@ -378,11 +378,11 @@ export function ApplicantNotificationsPage() {
                     <CardContent className="pt-4 space-y-4">
                       {/* Meta Grid */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="p-3 rounded-xl bg-[#0D0B14] border border-[#292532] flex items-center gap-3">
-                          <Calendar className="w-4 h-4 text-[#FF6B02]" />
+                        <div className="p-3 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] flex items-center gap-3">
+                          <Calendar className="w-4 h-4 text-[#111111]" />
                           <div>
-                            <div className="text-[11px] text-[#77717F]">Date & Time</div>
-                            <div className="text-xs font-semibold text-[#F5F3F7]">
+                            <div className="text-[11px] text-[#777777]">Date & Time</div>
+                            <div className="text-xs font-semibold text-[#111111]">
                               {scheduledDate.toLocaleDateString(undefined, {
                                 weekday: 'short',
                                 month: 'short',
@@ -395,25 +395,25 @@ export function ApplicantNotificationsPage() {
                           </div>
                         </div>
 
-                        <div className="p-3 rounded-xl bg-[#0D0B14] border border-[#292532] flex items-center gap-3">
-                          <Clock className="w-4 h-4 text-[#FF6B02]" />
+                        <div className="p-3 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] flex items-center gap-3">
+                          <Clock className="w-4 h-4 text-[#111111]" />
                           <div>
-                            <div className="text-[11px] text-[#77717F]">Duration</div>
-                            <div className="text-xs font-semibold text-[#F5F3F7]">
+                            <div className="text-[11px] text-[#777777]">Duration</div>
+                            <div className="text-xs font-semibold text-[#111111]">
                               {interview.durationMinutes} Minutes
                             </div>
                           </div>
                         </div>
 
-                        <div className="p-3 rounded-xl bg-[#0D0B14] border border-[#292532] flex items-center gap-3">
-                          <Video className="w-4 h-4 text-[#FF6B02]" />
+                        <div className="p-3 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] flex items-center gap-3">
+                          <Video className="w-4 h-4 text-[#111111]" />
                           <div className="min-w-0 flex-1">
-                            <div className="text-[11px] text-[#77717F]">Video Link</div>
+                            <div className="text-[11px] text-[#777777]">Video Link</div>
                             <a
                               href={interview.meetingLink}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-xs font-semibold text-[#FF6B02] hover:underline flex items-center gap-1 truncate"
+                              className="text-xs font-semibold text-[#111111] hover:underline flex items-center gap-1 truncate"
                             >
                               Join Call <ExternalLink className="w-3 h-3 shrink-0" />
                             </a>
@@ -423,20 +423,20 @@ export function ApplicantNotificationsPage() {
 
                       {/* Instructions if any */}
                       {interview.instructions && (
-                        <div className="p-3 rounded-xl bg-[#020108] border border-[#292532] text-xs">
-                          <span className="text-[#FF6B02] font-semibold">Instructions: </span>
-                          <span className="text-[#77717F]">{interview.instructions}</span>
+                        <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] text-xs">
+                          <span className="text-[#111111] font-semibold">Instructions: </span>
+                          <span className="text-[#777777]">{interview.instructions}</span>
                         </div>
                       )}
 
                       {/* Interviewers */}
                       {interview.interviewers && interview.interviewers.length > 0 && (
-                        <div className="flex items-center gap-2 text-xs text-[#77717F]">
-                          <span className="font-semibold text-[#F5F3F7]">Interviewers:</span>
+                        <div className="flex items-center gap-2 text-xs text-[#777777]">
+                          <span className="font-semibold text-[#111111]">Interviewers:</span>
                           {interview.interviewers.map((inv) => (
                             <span
                               key={inv.userId}
-                              className="px-2 py-0.5 rounded-md bg-[#0D0B14] border border-[#292532] text-xs"
+                              className="px-2 py-0.5 rounded-md bg-[#F5F6F7] border border-[#E5E5E5] text-xs"
                             >
                               {inv.name} ({inv.email})
                             </span>
@@ -445,12 +445,12 @@ export function ApplicantNotificationsPage() {
                       )}
 
                       {/* Actions for Candidate */}
-                      <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-[#292532]/60">
+                      <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-[#E5E5E5]/60">
                         <a
                           href={interview.meetingLink}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FF6B02] text-[#020108] text-xs font-bold hover:brightness-110 transition"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111111] text-white text-xs font-bold hover:brightness-110 transition"
                         >
                           <Video className="w-3.5 h-3.5" />
                           Launch Google Meet
@@ -489,7 +489,7 @@ export function ApplicantNotificationsPage() {
                         )}
 
                         {interview.candidateResponse !== 'pending' && (
-                          <span className="text-xs text-[#77717F] italic">
+                          <span className="text-xs text-[#777777] italic">
                             Response recorded: {interview.candidateResponse.replace('_', ' ')}
                             {interview.candidateResponseNote && ` ("${interview.candidateResponseNote}")`}
                           </span>
@@ -525,7 +525,7 @@ export function ApplicantNotificationsPage() {
       >
         <div className="space-y-4 py-2">
           <div>
-            <label className="text-xs font-semibold text-[#77717F] block mb-1.5">
+            <label className="text-xs font-semibold text-[#777777] block mb-1.5">
               Note for Recruiter {actionResponse !== 'accepted' && '(Recommended)'}
             </label>
             <textarea
@@ -537,16 +537,16 @@ export function ApplicantNotificationsPage() {
                   : 'Add any notes or questions...'
               }
               rows={3}
-              className="w-full rounded-xl bg-[#0D0B14] border border-[#292532] p-3 text-xs text-[#F5F3F7] focus:outline-none focus:border-[#FF6B02]"
+              className="w-full rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] p-3 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#292532]/60">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E5E5E5]/60">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setRespondModalOpen(false)}
-              className="border-[#292532] text-[#F5F3F7]"
+              className="border-[#E5E5E5] text-[#111111]"
             >
               Cancel
             </Button>
@@ -554,7 +554,7 @@ export function ApplicantNotificationsPage() {
               size="sm"
               onClick={handleSubmitResponse}
               disabled={isSubmittingResponse}
-              className="bg-[#FF6B02] text-[#020108] font-bold hover:brightness-110"
+              className="bg-[#111111] text-white font-bold hover:brightness-110"
             >
               {isSubmittingResponse ? 'Submitting...' : 'Confirm Response'}
             </Button>

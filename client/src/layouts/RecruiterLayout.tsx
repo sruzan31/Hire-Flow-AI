@@ -23,7 +23,6 @@ import {
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import { NotificationsPopover } from '@/components/navigation/NotificationsPopover';
 import { ProfileMenu } from '@/components/navigation/ProfileMenu';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { AiAssistantModal } from '@/components/assistant/AiAssistantModal';
@@ -33,12 +32,12 @@ import { useAuth } from '@/context/AuthContext';
 
 const recruiterNav = [
   { name: 'Overview', to: '/recruiter/overview', icon: LayoutDashboard },
-  { name: 'Jobs', to: '/recruiter/jobs', icon: Briefcase, count: '12' },
-  { name: 'Candidates', to: '/recruiter/candidates', icon: Users, count: '148' },
+  { name: 'Jobs', to: '/recruiter/jobs', icon: Briefcase },
+  { name: 'Candidates', to: '/recruiter/candidates', icon: Users },
   { name: 'Applications', to: '/recruiter/applications', icon: FileCheck2 },
   { name: 'AI Screening', to: '/recruiter/ai-screening', icon: Sparkles, badge: 'AI' },
   { name: 'Hiring Pipeline', to: '/recruiter/pipeline', icon: GitPullRequest },
-  { name: 'Interviews', to: '/recruiter/interviews', icon: Calendar, count: '5' },
+  { name: 'Interviews', to: '/recruiter/interviews', icon: Calendar },
   { name: 'Analytics', to: '/recruiter/analytics', icon: BarChart3 },
   { name: 'Team', to: '/recruiter/team', icon: ShieldAlert },
   { name: 'Settings', to: '/recruiter/settings', icon: Settings },
@@ -56,7 +55,7 @@ export function RecruiterLayout() {
   const slug = workspace?.slug || 'workspace';
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row antialiased">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#111111] flex flex-col md:flex-row antialiased selection:bg-[#EEEEEE] selection:text-[#111111]">
       {/* Mobile Drawer Backdrop */}
       <AnimatePresence>
         {mobileOpen && (
@@ -65,41 +64,37 @@ export function RecruiterLayout() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs z-40 md:hidden"
           />
         )}
       </AnimatePresence>
 
-      {/* Sidebar Navigation */}
+      {/* Sidebar Navigation (TechLight #F5F6F7 with #E5E5E5 Border) */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border/80 bg-[hsl(var(--surface-sidebar))] transition-all duration-200 md:static',
+          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#E5E5E5] bg-[#F5F6F7] transition-all duration-200 md:static',
           collapsed ? 'w-20' : 'w-64',
           mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         )}
       >
         {/* Brand Header */}
-        <div className="h-16 border-b border-border/60 flex items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-3 overflow-hidden">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#FF6B02] via-orange-500 to-amber-400 p-0.5 flex items-center justify-center shrink-0 shadow-md shadow-[#FF6B02]/25">
-              <Sparkles className="w-5 h-5 text-[#020108]" />
-            </div>
-            {!collapsed && (
-              <div className="flex flex-col">
-                <span className="font-extrabold text-sm tracking-tight text-foreground truncate">
-                  HIRE FLOW
-                </span>
-                <span className="text-[10px] font-mono text-[#FF6B02] font-semibold">
-                  RECRUITER WORKSPACE
-                </span>
-              </div>
+        <div className="h-16 border-b border-[#E5E5E5] bg-[#FFFFFF] flex items-center justify-between px-5">
+          <Link to="/" className="overflow-hidden group">
+            {!collapsed ? (
+              <span className="font-semibold text-lg tracking-[-0.03em] text-[#111111] group-hover:opacity-80 transition-opacity">
+                Hire Flow AI
+              </span>
+            ) : (
+              <span className="font-semibold text-base tracking-tight text-[#111111]">
+                H
+              </span>
             )}
           </Link>
 
           {/* Close for mobile */}
           <button
             onClick={() => setMobileOpen(false)}
-            className="p-1 rounded-lg text-muted-foreground hover:bg-secondary md:hidden"
+            className="p-1 rounded text-[#777777] hover:bg-[#EEEEEE] hover:text-[#111111] md:hidden"
           >
             <X className="w-5 h-5" />
           </button>
@@ -110,28 +105,28 @@ export function RecruiterLayout() {
           <div className="px-3 pt-3 relative">
             <button
               onClick={() => setWorkspaceMenuOpen(!workspaceMenuOpen)}
-              className="w-full p-2 rounded-xl bg-secondary/50 hover:bg-secondary/70 border border-border/60 flex items-center justify-between transition text-left"
+              className="w-full p-2.5 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] hover:bg-[#EEEEEE] flex items-center justify-between transition-all duration-200 ease-ios text-left shadow-xs hover:shadow-sm"
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="w-6 h-6 rounded-md bg-[#FF6B02]/15 text-[#FF6B02] flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-[#F5F6F7] text-[#111111] flex items-center justify-center shrink-0 border border-[#E5E5E5]">
                   <Building2 className="w-3.5 h-3.5" />
                 </div>
                 <div className="truncate text-left">
-                  <div className="text-xs font-semibold truncate text-foreground">{companyName}</div>
-                  <div className="text-[10px] text-muted-foreground font-mono truncate">{slug}.hireflow.ai</div>
+                  <div className="text-xs font-semibold truncate text-[#111111]">{companyName}</div>
+                  <div className="text-[10px] text-[#777777] font-mono truncate">{slug}.hireflow.ai</div>
                 </div>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0 ml-1" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#777777] shrink-0 ml-1" />
             </button>
 
             {/* Multi-tenant Workspace Switcher Dropdown */}
             {workspaceMenuOpen && (
-              <div className="absolute left-3 right-3 mt-1.5 p-1.5 rounded-xl bg-card border border-border/80 shadow-2xl z-30 space-y-1">
-                <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+              <div className="absolute left-3 right-3 mt-1.5 p-1.5 rounded-2xl bg-[#FFFFFF]/95 backdrop-blur-xl border border-[#E5E5E5]/80 shadow-ios-md z-30 space-y-1">
+                <div className="px-2.5 py-1 text-[10px] font-bold text-[#777777] uppercase tracking-wider">
                   Your Workspaces ({memberships.length})
                 </div>
                 {memberships.length === 0 ? (
-                  <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                  <div className="px-2.5 py-1.5 text-xs text-[#777777]">
                     {companyName}
                   </div>
                 ) : (
@@ -147,19 +142,19 @@ export function RecruiterLayout() {
                             await switchWorkspace(ws._id || ws.id);
                           }
                         }}
-                        className={`w-full flex items-center justify-between p-2 rounded-lg text-xs transition ${
+                        className={`w-full flex items-center justify-between p-2.5 rounded-xl text-xs transition-all duration-200 ease-ios ${
                           isCurrent
-                            ? 'bg-primary/10 text-primary font-semibold'
-                            : 'hover:bg-secondary text-foreground'
+                            ? 'bg-[#111111] text-white font-semibold'
+                            : 'hover:bg-[#EEEEEE] text-[#111111]'
                         }`}
                       >
                         <div className="truncate text-left">
                           <div className="truncate">{ws.companyName || ws.name}</div>
-                          <div className="text-[10px] text-muted-foreground font-mono truncate">
+                          <div className="text-[10px] font-mono opacity-80 truncate">
                             Role: {m.role}
                           </div>
                         </div>
-                        {isCurrent && <Check className="w-3.5 h-3.5 text-primary shrink-0" />}
+                        {isCurrent && <Check className="w-3.5 h-3.5 shrink-0" />}
                       </button>
                     );
                   })
@@ -171,7 +166,7 @@ export function RecruiterLayout() {
 
         {/* Navigation Items */}
         <div className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          <div className={cn('px-2 pb-2 text-[10px] font-bold text-muted-foreground uppercase tracking-wider', collapsed && 'text-center')}>
+          <div className={cn('px-2.5 pb-2 text-[10px] font-bold text-[#777777] uppercase tracking-wider', collapsed && 'text-center')}>
             {collapsed ? '•••' : 'Recruitment Modules'}
           </div>
 
@@ -185,26 +180,20 @@ export function RecruiterLayout() {
                 title={collapsed ? item.name : undefined}
                 className={({ isActive }) =>
                   cn(
-                    'group relative flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition duration-150 select-none',
+                    'group relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 ease-ios select-none',
                     isActive
-                      ? 'bg-[#FF6B02] text-[#020108] font-bold shadow-sm shadow-[#FF6B02]/25'
-                      : 'text-[#77717F] hover:bg-[#17141F] hover:text-[#F5F3F7]'
+                      ? 'bg-[#111111] text-white font-semibold shadow-xs'
+                      : 'text-[#777777] hover:bg-[#EEEEEE] hover:text-[#111111]'
                   )
                 }
               >
-                <Icon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-105" />
+                <Icon className="w-4 h-4 shrink-0" />
                 {!collapsed && <span className="flex-1 truncate">{item.name}</span>}
 
                 {!collapsed && item.badge && (
-                  <Badge variant="cyan" size="sm" className="ml-auto">
+                  <Badge variant="outline" size="sm" className="ml-auto text-[10px] font-bold">
                     {item.badge}
                   </Badge>
-                )}
-
-                {!collapsed && item.count && (
-                  <span className="ml-auto text-[11px] font-mono opacity-60">
-                    {item.count}
-                  </span>
                 )}
               </NavLink>
             );
@@ -212,10 +201,10 @@ export function RecruiterLayout() {
         </div>
 
         {/* Sidebar Collapse Toggle (Desktop) */}
-        <div className="p-3 border-t border-border/60 hidden md:block">
+        <div className="p-3 border-t border-[#E5E5E5] hidden md:block">
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="w-full flex items-center justify-center gap-2 p-2 rounded-xl text-xs font-medium text-muted-foreground hover:bg-secondary/60 hover:text-foreground transition"
+            className="w-full flex items-center justify-center gap-2 p-2 rounded text-xs font-medium text-[#777777] hover:bg-[#EEEEEE] hover:text-[#111111] transition-colors"
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {collapsed ? (
@@ -231,13 +220,13 @@ export function RecruiterLayout() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Navigation Bar */}
-        <header className="h-16 border-b border-border/80 bg-background/80 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6">
+      <div className="flex-1 flex flex-col min-w-0 bg-[#FFFFFF]">
+        {/* Top Navigation Bar with Liquid Glass */}
+        <header className="h-16 border-b border-[#E5E5E5]/80 bg-[#FFFFFF]/85 backdrop-blur-md supports-[backdrop-filter]:bg-[#FFFFFF]/75 sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
-              className="p-2 rounded-lg text-muted-foreground hover:bg-secondary md:hidden"
+              className="p-2 rounded text-[#777777] hover:bg-[#EEEEEE] hover:text-[#111111] md:hidden"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -247,11 +236,11 @@ export function RecruiterLayout() {
           {/* Quick Search & Actions */}
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="relative hidden lg:flex items-center">
-              <Search className="w-3.5 h-3.5 absolute left-3 text-muted-foreground pointer-events-none" />
+              <Search className="w-3.5 h-3.5 absolute left-3.5 text-[#777777] pointer-events-none" />
               <input
                 type="text"
-                placeholder="Search candidates, jobs (Cmd+K)..."
-                className="w-64 pl-9 pr-4 py-1.5 rounded-lg border border-[#292532] bg-[#0D0B14] text-xs text-[#F5F3F7] placeholder:text-[#77717F] focus:outline-none focus:border-[#FF6B02] focus:bg-[#17141F] transition"
+                placeholder="Search candidates, jobs..."
+                className="w-64 pl-10 pr-4 py-2 rounded-xl border border-[#E5E5E5] bg-[#F5F6F7] text-xs text-[#111111] placeholder:text-[#777777] focus:outline-none focus:border-[#111111] focus:bg-[#FFFFFF] focus:ring-2 focus:ring-[#111111]/10 transition-all duration-200 ease-ios"
               />
             </div>
 
@@ -260,15 +249,14 @@ export function RecruiterLayout() {
               size="sm"
               variant="outline"
               onClick={() => setAssistantOpen(true)}
-              className="border-[#FF6B02]/30 text-[#FF6B02] bg-[#FF6B02]/10 hover:bg-[#FF6B02] hover:text-[#020108] text-xs flex items-center gap-1.5 font-bold transition"
+              className="rounded-xl border-[#E5E5E5] text-[#111111] bg-[#F5F6F7] hover:bg-[#111111] hover:text-white text-xs flex items-center gap-1.5 font-bold transition-all duration-200 ease-ios active:scale-95 shadow-xs"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">AI Copilot</span>
             </Button>
 
-            <ThemeToggle />
             <NotificationsPopover />
-            <div className="h-5 w-px bg-border/60 mx-1" />
+            <div className="h-5 w-px bg-[#E5E5E5] mx-1" />
             <ProfileMenu currentRole="recruiter" />
           </div>
         </header>

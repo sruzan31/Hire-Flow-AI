@@ -213,7 +213,7 @@ export function RecruiterAiScreeningPage() {
     switch (rec) {
       case 'strong_match':
         return (
-          <Badge className="bg-[#FF6B02]/20 text-[#FF6B02] border-[#FF6B02]/40 font-medium">
+          <Badge className="bg-[#111111]/20 text-[#111111] border-[#111111]/40 font-medium">
             <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Strong Match
           </Badge>
         );
@@ -236,16 +236,16 @@ export function RecruiterAiScreeningPage() {
   return (
     <div className="space-y-8 pb-12">
       {/* Header and Job Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#292532] pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E5E5E5] pb-6">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-[#F5F3F7]">AI Candidate Screening</h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FF6B02]/15 px-2.5 py-0.5 text-xs font-semibold text-[#FF6B02] border border-[#FF6B02]/30">
+            <h1 className="text-2xl font-bold tracking-tight text-[#111111]">AI Candidate Screening</h1>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#111111]/15 px-2.5 py-0.5 text-xs font-semibold text-[#111111] border border-[#111111]/30">
               <Sparkles className="h-3 w-3" />
               Gemini 1.5 Flash
             </span>
           </div>
-          <p className="text-sm text-[#77717F] mt-1">
+          <p className="text-sm text-[#777777] mt-1">
             Automated factual candidate evaluation with weighted scoring, resume evidence citations, and human recruiter override controls.
           </p>
         </div>
@@ -255,7 +255,7 @@ export function RecruiterAiScreeningPage() {
           <select
             value={selectedJobId}
             onChange={(e) => setSelectedJobId(e.target.value)}
-            className="h-10 rounded-lg bg-[#17141F] border border-[#292532] text-[#F5F3F7] px-3 py-2 text-sm focus:outline-none focus:border-[#FF6B02] transition-colors"
+            className="h-10 rounded-lg bg-[#FFFFFF] border border-[#E5E5E5] text-[#111111] px-3 py-2 text-sm focus:outline-none focus:border-[#111111] transition-colors"
           >
             {jobs.map((job) => (
               <option key={job._id || job.id} value={job._id || job.id}>
@@ -267,7 +267,7 @@ export function RecruiterAiScreeningPage() {
           <Button
             onClick={handleBatchScreen}
             disabled={screeningBatch || !selectedJobId}
-            className="bg-[#FF6B02] hover:bg-[#FF6B02]/90 text-[#020108] font-semibold gap-2 shadow-lg shadow-[#FF6B02]/20"
+            className="bg-[#111111] hover:bg-[#111111]/90 text-white font-semibold gap-2 shadow-lg shadow-xs"
           >
             <RefreshCw className={`w-4 h-4 ${screeningBatch ? 'animate-spin' : ''}`} />
             {screeningBatch ? 'Screening All...' : 'Screen All Candidates'}
@@ -278,52 +278,52 @@ export function RecruiterAiScreeningPage() {
       {/* Metric Cards */}
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <Card className="bg-[#0D0B14] border-[#292532]">
+          <Card className="bg-[#F5F6F7] border-[#E5E5E5]">
             <CardContent className="p-4">
-              <span className="text-xs text-[#77717F] uppercase tracking-wider font-medium">Screened / Total</span>
+              <span className="text-xs text-[#777777] uppercase tracking-wider font-medium">Screened / Total</span>
               <div className="flex items-baseline gap-2 mt-2">
-                <span className="text-2xl font-bold text-[#F5F3F7]">{stats.totalScreened}</span>
-                <span className="text-xs text-[#77717F]">/ {stats.totalApplications} applied</span>
+                <span className="text-2xl font-bold text-[#111111]">{stats.totalScreened}</span>
+                <span className="text-xs text-[#777777]">/ {stats.totalApplications} applied</span>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-[#0D0B14] border-[#292532]">
+          <Card className="bg-[#F5F6F7] border-[#E5E5E5]">
             <CardContent className="p-4">
-              <span className="text-xs text-[#77717F] uppercase tracking-wider font-medium">Avg Match Score</span>
+              <span className="text-xs text-[#777777] uppercase tracking-wider font-medium">Avg Match Score</span>
               <div className="flex items-baseline gap-2 mt-2">
-                <span className="text-2xl font-bold text-[#FF6B02]">{stats.averageScore}%</span>
-                <span className="text-xs text-[#77717F]">overall</span>
+                <span className="text-2xl font-bold text-[#111111]">{stats.averageScore}%</span>
+                <span className="text-xs text-[#777777]">overall</span>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-[#0D0B14] border-[#292532]">
+          <Card className="bg-[#F5F6F7] border-[#E5E5E5]">
             <CardContent className="p-4">
-              <span className="text-xs text-[#77717F] uppercase tracking-wider font-medium">Strong Matches</span>
+              <span className="text-xs text-[#777777] uppercase tracking-wider font-medium">Strong Matches</span>
               <div className="flex items-baseline gap-2 mt-2">
-                <span className="text-2xl font-bold text-[#FF6B02]">{stats.strongMatchesCount}</span>
-                <span className="text-xs text-[#77717F]">({Math.round((stats.strongMatchesCount / (stats.totalScreened || 1)) * 100)}%)</span>
+                <span className="text-2xl font-bold text-[#111111]">{stats.strongMatchesCount}</span>
+                <span className="text-xs text-[#777777]">({Math.round((stats.strongMatchesCount / (stats.totalScreened || 1)) * 100)}%)</span>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-[#0D0B14] border-[#292532]">
+          <Card className="bg-[#F5F6F7] border-[#E5E5E5]">
             <CardContent className="p-4">
-              <span className="text-xs text-[#77717F] uppercase tracking-wider font-medium">Potential Matches</span>
+              <span className="text-xs text-[#777777] uppercase tracking-wider font-medium">Potential Matches</span>
               <div className="flex items-baseline gap-2 mt-2">
                 <span className="text-2xl font-bold text-amber-400">{stats.potentialMatchesCount}</span>
-                <span className="text-xs text-[#77717F]">promising</span>
+                <span className="text-xs text-[#777777]">promising</span>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-[#0D0B14] border-[#292532]">
+          <Card className="bg-[#F5F6F7] border-[#E5E5E5]">
             <CardContent className="p-4">
-              <span className="text-xs text-[#77717F] uppercase tracking-wider font-medium">Manual Review</span>
+              <span className="text-xs text-[#777777] uppercase tracking-wider font-medium">Manual Review</span>
               <div className="flex items-baseline gap-2 mt-2">
                 <span className="text-2xl font-bold text-rose-400">{stats.manualReviewCount}</span>
-                <span className="text-xs text-[#77717F]">needs recruiter</span>
+                <span className="text-xs text-[#777777]">needs recruiter</span>
               </div>
             </CardContent>
           </Card>
@@ -331,27 +331,27 @@ export function RecruiterAiScreeningPage() {
       )}
 
       {/* Filter and Compare Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#0D0B14] p-4 rounded-xl border border-[#292532]">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#F5F6F7] p-4 rounded-xl border border-[#E5E5E5]">
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           {/* Search Box */}
           <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#77717F]" />
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#777777]" />
             <input
               type="text"
               placeholder="Search candidate name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-sm bg-[#17141F] border border-[#292532] rounded-lg text-[#F5F3F7] placeholder-[#77717F] focus:outline-none focus:border-[#FF6B02]"
+              className="w-full pl-9 pr-3 py-1.5 text-sm bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg text-[#111111] placeholder-[#77717F] focus:outline-none focus:border-[#111111]"
             />
           </div>
 
           {/* Recommendation Filter */}
           <div className="flex items-center gap-1.5">
-            <Filter className="w-4 h-4 text-[#77717F]" />
+            <Filter className="w-4 h-4 text-[#777777]" />
             <select
               value={recommendationFilter}
               onChange={(e) => setRecommendationFilter(e.target.value)}
-              className="bg-[#17141F] border border-[#292532] text-xs text-[#F5F3F7] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#FF6B02]"
+              className="bg-[#FFFFFF] border border-[#E5E5E5] text-xs text-[#111111] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#111111]"
             >
               <option value="all">All Recommendations</option>
               <option value="strong_match">Strong Matches</option>
@@ -364,13 +364,13 @@ export function RecruiterAiScreeningPage() {
         {/* Compare Selected Button */}
         {selectedForCompare.length > 0 && (
           <div className="flex items-center gap-3">
-            <span className="text-xs text-[#77717F]">
+            <span className="text-xs text-[#777777]">
               {selectedForCompare.length} selected for comparison
             </span>
             <Button
               onClick={handleOpenCompare}
               disabled={selectedForCompare.length < 2}
-              className="bg-transparent border border-[#FF6B02] text-[#FF6B02] hover:bg-[#FF6B02]/10 text-xs py-1.5 px-3 h-8"
+              className="bg-transparent border border-[#111111] text-[#111111] hover:bg-[#111111]/10 text-xs py-1.5 px-3 h-8"
             >
               <Scale className="w-3.5 h-3.5 mr-1" />
               Compare Side-by-Side
@@ -382,21 +382,21 @@ export function RecruiterAiScreeningPage() {
       {/* Candidate Ranking List / Table */}
       {loading ? (
         <div className="space-y-3">
-          <Skeleton className="h-16 w-full rounded-xl bg-[#17141F]" />
-          <Skeleton className="h-16 w-full rounded-xl bg-[#17141F]" />
-          <Skeleton className="h-16 w-full rounded-xl bg-[#17141F]" />
+          <Skeleton className="h-16 w-full rounded-xl bg-[#FFFFFF]" />
+          <Skeleton className="h-16 w-full rounded-xl bg-[#FFFFFF]" />
+          <Skeleton className="h-16 w-full rounded-xl bg-[#FFFFFF]" />
         </div>
       ) : evaluations.length === 0 ? (
         <EmptyState
-          icon={<Sparkles className="w-6 h-6 text-[#FF6B02]" />}
+          icon={<Sparkles className="w-6 h-6 text-[#111111]" />}
           title="No evaluations found"
           description="Candidates who apply for this position will appear here ranked by their AI match score. You can also trigger batch screening above."
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[#292532] bg-[#0D0B14]">
+        <div className="overflow-x-auto rounded-xl border border-[#E5E5E5] bg-[#F5F6F7]">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-[#292532] bg-[#17141F]/60 text-xs font-medium text-[#77717F]">
+              <tr className="border-b border-[#E5E5E5] bg-[#FFFFFF]/60 text-xs font-medium text-[#777777]">
                 <th className="py-3 px-4 w-12 text-center">
                   <span className="sr-only">Select</span>
                 </th>
@@ -416,7 +416,7 @@ export function RecruiterAiScreeningPage() {
                 return (
                   <tr
                     key={item._id}
-                    className="hover:bg-[#17141F]/40 transition-colors group"
+                    className="hover:bg-[#FFFFFF]/40 transition-colors group"
                   >
                     {/* Compare Checkbox */}
                     <td className="py-3 px-4 text-center">
@@ -424,7 +424,7 @@ export function RecruiterAiScreeningPage() {
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleCompareSelect(item._id)}
-                        className="rounded border-[#292532] bg-[#17141F] text-[#FF6B02] focus:ring-[#FF6B02]"
+                        className="rounded border-[#E5E5E5] bg-[#FFFFFF] text-[#111111] focus:ring-[#FF6B02]"
                       />
                     </td>
 
@@ -432,12 +432,12 @@ export function RecruiterAiScreeningPage() {
                     <td className="py-3 px-4">
                       <span className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold ${
                         index === 0
-                          ? 'bg-[#FF6B02] text-[#020108]'
+                          ? 'bg-[#111111] text-white'
                           : index === 1
-                          ? 'bg-[#FF6B02]/30 text-[#FF6B02]'
+                          ? 'bg-[#111111]/30 text-[#111111]'
                           : index === 2
-                          ? 'bg-[#17141F] border border-[#FF6B02]/40 text-[#FF6B02]'
-                          : 'bg-[#17141F] text-[#77717F]'
+                          ? 'bg-[#FFFFFF] border border-[#111111]/40 text-[#111111]'
+                          : 'bg-[#FFFFFF] text-[#777777]'
                       }`}>
                         #{index + 1}
                       </span>
@@ -445,14 +445,14 @@ export function RecruiterAiScreeningPage() {
 
                     {/* Candidate Info */}
                     <td className="py-3 px-4">
-                      <div className="font-medium text-[#F5F3F7]">{app?.candidateName || 'Candidate'}</div>
-                      <div className="text-xs text-[#77717F]">{app?.candidateEmail || 'No email'}</div>
+                      <div className="font-medium text-[#111111]">{app?.candidateName || 'Candidate'}</div>
+                      <div className="text-xs text-[#777777]">{app?.candidateEmail || 'No email'}</div>
                     </td>
 
                     {/* Overall Score */}
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
-                        <div className="w-12 text-center py-1 rounded bg-[#17141F] border border-[#292532] font-bold text-[#FF6B02] text-sm">
+                        <div className="w-12 text-center py-1 rounded bg-[#FFFFFF] border border-[#E5E5E5] font-bold text-[#111111] text-sm">
                           {item.overallScore}%
                         </div>
                         {item.overridden && (
@@ -466,19 +466,19 @@ export function RecruiterAiScreeningPage() {
                     {/* Criteria Mini Progress Bars */}
                     <td className="py-3 px-4 hidden lg:table-cell">
                       <div className="space-y-1 w-48">
-                        <div className="flex items-center justify-between text-[11px] text-[#77717F]">
+                        <div className="flex items-center justify-between text-[11px] text-[#777777]">
                           <span>Skills</span>
-                          <span className="text-[#F5F3F7] font-medium">{item.criteriaScores.skills.score}%</span>
+                          <span className="text-[#111111] font-medium">{item.criteriaScores.skills.score}%</span>
                         </div>
-                        <div className="w-full bg-[#17141F] rounded-full h-1.5 overflow-hidden">
+                        <div className="w-full bg-[#FFFFFF] rounded-full h-1.5 overflow-hidden">
                           <div
-                            className="bg-[#FF6B02] h-full rounded-full transition-all"
+                            className="bg-[#111111] h-full rounded-full transition-all"
                             style={{ width: `${item.criteriaScores.skills.score}%` }}
                           />
                         </div>
-                        <div className="flex items-center justify-between text-[11px] text-[#77717F]">
+                        <div className="flex items-center justify-between text-[11px] text-[#777777]">
                           <span>Exp & Projects</span>
-                          <span className="text-[#F5F3F7] font-medium">
+                          <span className="text-[#111111] font-medium">
                             {Math.round((item.criteriaScores.experience.score + item.criteriaScores.projects.score) / 2)}%
                           </span>
                         </div>
@@ -495,9 +495,9 @@ export function RecruiterAiScreeningPage() {
                       <Button
                         size="sm"
                         onClick={() => openScorecard(item)}
-                        className="bg-[#17141F] hover:bg-[#292532] text-[#F5F3F7] border border-[#292532] text-xs h-8"
+                        className="bg-[#FFFFFF] hover:bg-[#292532] text-[#111111] border border-[#E5E5E5] text-xs h-8"
                       >
-                        <FileText className="w-3.5 h-3.5 mr-1 text-[#FF6B02]" />
+                        <FileText className="w-3.5 h-3.5 mr-1 text-[#111111]" />
                         Scorecard
                       </Button>
 
@@ -506,10 +506,10 @@ export function RecruiterAiScreeningPage() {
                         variant="ghost"
                         onClick={() => handleReevaluate(item._id)}
                         disabled={reevaluatingId === item._id}
-                        className="text-[#77717F] hover:text-[#F5F3F7] text-xs h-8 px-2"
+                        className="text-[#777777] hover:text-[#111111] text-xs h-8 px-2"
                         title="Re-run AI evaluation"
                       >
-                        <RefreshCw className={`w-3.5 h-3.5 ${reevaluatingId === item._id ? 'animate-spin text-[#FF6B02]' : ''}`} />
+                        <RefreshCw className={`w-3.5 h-3.5 ${reevaluatingId === item._id ? 'animate-spin text-[#111111]' : ''}`} />
                       </Button>
                     </td>
                   </tr>
@@ -525,51 +525,51 @@ export function RecruiterAiScreeningPage() {
         open={isScorecardOpen}
         onClose={() => setIsScorecardOpen(false)}
         maxWidth="2xl"
-        className="max-w-4xl bg-[#0D0B14] border-[#292532] text-[#F5F3F7]"
+        className="max-w-4xl bg-[#F5F6F7] border-[#E5E5E5] text-[#111111]"
       >
         {selectedEval && (
           <div className="space-y-6 max-h-[85vh] overflow-y-auto pr-1">
             {/* Modal Header */}
-            <div className="flex items-start justify-between border-b border-[#292532] pb-4">
+            <div className="flex items-start justify-between border-b border-[#E5E5E5] pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-bold text-[#F5F3F7]">
+                  <h2 className="text-xl font-bold text-[#111111]">
                     {selectedEval.applicationId?.candidateName || 'Candidate'} Scorecard
                   </h2>
                   {getRecommendationBadge(selectedEval.recommendation)}
                 </div>
-                <p className="text-xs text-[#77717F] mt-1">
+                <p className="text-xs text-[#777777] mt-1">
                   Evaluated using {selectedEval.aiModel} ({selectedEval.promptVersion}) • {selectedEval.evaluationTimeMs}ms
                 </p>
               </div>
 
               <div className="text-right">
-                <div className="text-3xl font-extrabold text-[#FF6B02]">
+                <div className="text-3xl font-extrabold text-[#111111]">
                   {selectedEval.overallScore}%
                 </div>
-                <span className="text-xs text-[#77717F]">Weighted Match Score</span>
+                <span className="text-xs text-[#777777]">Weighted Match Score</span>
               </div>
             </div>
 
             {/* Criteria Breakdown Grid */}
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-[#77717F] flex items-center gap-1.5">
-                <Sliders className="w-4 h-4 text-[#FF6B02]" /> Weighted Evaluation Criteria
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-[#777777] flex items-center gap-1.5">
+                <Sliders className="w-4 h-4 text-[#111111]" /> Weighted Evaluation Criteria
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* 1. Skills */}
-                <div className="p-4 rounded-xl bg-[#17141F] border border-[#292532] space-y-2">
+                <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] space-y-2">
                   <div className="flex justify-between items-center">
-                    <span className="font-semibold text-sm text-[#F5F3F7]">Technical Skills ({selectedEval.weightsUsed.skills}%)</span>
-                    <span className="text-sm font-bold text-[#FF6B02]">{selectedEval.criteriaScores.skills.score}%</span>
+                    <span className="font-semibold text-sm text-[#111111]">Technical Skills ({selectedEval.weightsUsed.skills}%)</span>
+                    <span className="text-sm font-bold text-[#111111]">{selectedEval.criteriaScores.skills.score}%</span>
                   </div>
-                  <p className="text-xs text-[#77717F] leading-relaxed">{selectedEval.criteriaScores.skills.rationale}</p>
+                  <p className="text-xs text-[#777777] leading-relaxed">{selectedEval.criteriaScores.skills.rationale}</p>
                   {selectedEval.criteriaScores.skills.evidence?.length > 0 && (
-                    <div className="pt-2 text-[11px] text-[#FF6B02]/80 space-y-1">
+                    <div className="pt-2 text-[11px] text-[#111111]/80 space-y-1">
                       {selectedEval.criteriaScores.skills.evidence.map((ev, i) => (
                         <div key={i} className="flex items-start gap-1">
-                          <span className="text-[#FF6B02]">•</span>
+                          <span className="text-[#111111]">•</span>
                           <span>{ev}</span>
                         </div>
                       ))}
@@ -578,17 +578,17 @@ export function RecruiterAiScreeningPage() {
                 </div>
 
                 {/* 2. Experience */}
-                <div className="p-4 rounded-xl bg-[#17141F] border border-[#292532] space-y-2">
+                <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] space-y-2">
                   <div className="flex justify-between items-center">
-                    <span className="font-semibold text-sm text-[#F5F3F7]">Relevant Experience ({selectedEval.weightsUsed.experience}%)</span>
-                    <span className="text-sm font-bold text-[#FF6B02]">{selectedEval.criteriaScores.experience.score}%</span>
+                    <span className="font-semibold text-sm text-[#111111]">Relevant Experience ({selectedEval.weightsUsed.experience}%)</span>
+                    <span className="text-sm font-bold text-[#111111]">{selectedEval.criteriaScores.experience.score}%</span>
                   </div>
-                  <p className="text-xs text-[#77717F] leading-relaxed">{selectedEval.criteriaScores.experience.rationale}</p>
+                  <p className="text-xs text-[#777777] leading-relaxed">{selectedEval.criteriaScores.experience.rationale}</p>
                   {selectedEval.criteriaScores.experience.evidence?.length > 0 && (
-                    <div className="pt-2 text-[11px] text-[#FF6B02]/80 space-y-1">
+                    <div className="pt-2 text-[11px] text-[#111111]/80 space-y-1">
                       {selectedEval.criteriaScores.experience.evidence.map((ev, i) => (
                         <div key={i} className="flex items-start gap-1">
-                          <span className="text-[#FF6B02]">•</span>
+                          <span className="text-[#111111]">•</span>
                           <span>{ev}</span>
                         </div>
                       ))}
@@ -597,21 +597,21 @@ export function RecruiterAiScreeningPage() {
                 </div>
 
                 {/* 3. Education */}
-                <div className="p-4 rounded-xl bg-[#17141F] border border-[#292532] space-y-2">
+                <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] space-y-2">
                   <div className="flex justify-between items-center">
-                    <span className="font-semibold text-sm text-[#F5F3F7]">Education & Degree ({selectedEval.weightsUsed.education}%)</span>
-                    <span className="text-sm font-bold text-[#FF6B02]">{selectedEval.criteriaScores.education.score}%</span>
+                    <span className="font-semibold text-sm text-[#111111]">Education & Degree ({selectedEval.weightsUsed.education}%)</span>
+                    <span className="text-sm font-bold text-[#111111]">{selectedEval.criteriaScores.education.score}%</span>
                   </div>
-                  <p className="text-xs text-[#77717F] leading-relaxed">{selectedEval.criteriaScores.education.rationale}</p>
+                  <p className="text-xs text-[#777777] leading-relaxed">{selectedEval.criteriaScores.education.rationale}</p>
                 </div>
 
                 {/* 4. Projects */}
-                <div className="p-4 rounded-xl bg-[#17141F] border border-[#292532] space-y-2">
+                <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] space-y-2">
                   <div className="flex justify-between items-center">
-                    <span className="font-semibold text-sm text-[#F5F3F7]">Technical Projects ({selectedEval.weightsUsed.projects}%)</span>
-                    <span className="text-sm font-bold text-[#FF6B02]">{selectedEval.criteriaScores.projects.score}%</span>
+                    <span className="font-semibold text-sm text-[#111111]">Technical Projects ({selectedEval.weightsUsed.projects}%)</span>
+                    <span className="text-sm font-bold text-[#111111]">{selectedEval.criteriaScores.projects.score}%</span>
                   </div>
-                  <p className="text-xs text-[#77717F] leading-relaxed">{selectedEval.criteriaScores.projects.rationale}</p>
+                  <p className="text-xs text-[#777777] leading-relaxed">{selectedEval.criteriaScores.projects.rationale}</p>
                 </div>
               </div>
             </div>
@@ -619,11 +619,11 @@ export function RecruiterAiScreeningPage() {
             {/* Strengths & Missing Requirements */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Strengths */}
-              <div className="p-4 rounded-xl bg-[#17141F] border border-[#292532] space-y-2">
+              <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] space-y-2">
                 <h4 className="text-xs font-semibold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4" /> Demonstrated Strengths
                 </h4>
-                <ul className="text-xs space-y-1.5 text-[#F5F3F7]">
+                <ul className="text-xs space-y-1.5 text-[#111111]">
                   {selectedEval.strengths.map((str, i) => (
                     <li key={i} className="flex items-start gap-1.5">
                       <span className="text-emerald-400 font-bold">•</span>
@@ -634,13 +634,13 @@ export function RecruiterAiScreeningPage() {
               </div>
 
               {/* Missing Requirements & Uncertainties */}
-              <div className="p-4 rounded-xl bg-[#17141F] border border-[#292532] space-y-2">
+              <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] space-y-2">
                 <h4 className="text-xs font-semibold text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
                   <AlertTriangle className="w-4 h-4" /> Missing Requirements / Gaps
                 </h4>
-                <ul className="text-xs space-y-1.5 text-[#F5F3F7]">
+                <ul className="text-xs space-y-1.5 text-[#111111]">
                   {selectedEval.missingRequirements.length === 0 ? (
-                    <li className="text-[#77717F] italic">No major missing requirements detected.</li>
+                    <li className="text-[#777777] italic">No major missing requirements detected.</li>
                   ) : (
                     selectedEval.missingRequirements.map((mis, i) => (
                       <li key={i} className="flex items-start gap-1.5">
@@ -652,11 +652,11 @@ export function RecruiterAiScreeningPage() {
                 </ul>
 
                 {selectedEval.uncertainties.length > 0 && (
-                  <div className="pt-2 border-t border-[#292532]">
+                  <div className="pt-2 border-t border-[#E5E5E5]">
                     <span className="text-[11px] font-semibold text-amber-400 flex items-center gap-1">
                       <HelpCircle className="w-3.5 h-3.5" /> Uncertainties:
                     </span>
-                    <ul className="text-[11px] text-[#77717F] mt-1 space-y-1">
+                    <ul className="text-[11px] text-[#777777] mt-1 space-y-1">
                       {selectedEval.uncertainties.map((u, i) => (
                         <li key={i}>• {u}</li>
                       ))}
@@ -667,17 +667,17 @@ export function RecruiterAiScreeningPage() {
             </div>
 
             {/* Recruiter Manual Override Drawer / Section */}
-            <div className="p-4 rounded-xl bg-[#020108] border border-[#292532] space-y-4">
+            <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Edit3 className="w-4 h-4 text-[#FF6B02]" />
-                  <span className="text-sm font-semibold text-[#F5F3F7]">Recruiter Manual Override</span>
+                  <Edit3 className="w-4 h-4 text-[#111111]" />
+                  <span className="text-sm font-semibold text-[#111111]">Recruiter Manual Override</span>
                 </div>
                 {!isOverriding ? (
                   <Button
                     size="sm"
                     onClick={() => setIsOverriding(true)}
-                    className="bg-transparent border border-[#FF6B02] text-[#FF6B02] hover:bg-[#FF6B02]/10 text-xs"
+                    className="bg-transparent border border-[#111111] text-[#111111] hover:bg-[#111111]/10 text-xs"
                   >
                     Modify Evaluation
                   </Button>
@@ -686,7 +686,7 @@ export function RecruiterAiScreeningPage() {
                     size="sm"
                     variant="ghost"
                     onClick={() => setIsOverriding(false)}
-                    className="text-[#77717F] hover:text-[#F5F3F7] text-xs"
+                    className="text-[#777777] hover:text-[#111111] text-xs"
                   >
                     Cancel
                   </Button>
@@ -694,26 +694,26 @@ export function RecruiterAiScreeningPage() {
               </div>
 
               {isOverriding && (
-                <div className="space-y-4 pt-2 border-t border-[#292532]">
+                <div className="space-y-4 pt-2 border-t border-[#E5E5E5]">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-medium text-[#77717F]">Adjusted Match Score (0 - 100)</label>
+                      <label className="text-xs font-medium text-[#777777]">Adjusted Match Score (0 - 100)</label>
                       <input
                         type="number"
                         min="0"
                         max="100"
                         value={overrideScore}
                         onChange={(e) => setOverrideScore(Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0)))}
-                        className="w-full mt-1 bg-[#17141F] border border-[#292532] rounded-lg px-3 py-1.5 text-sm text-[#F5F3F7] focus:outline-none focus:border-[#FF6B02]"
+                        className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-3 py-1.5 text-sm text-[#111111] focus:outline-none focus:border-[#111111]"
                       />
                     </div>
 
                     <div>
-                      <label className="text-xs font-medium text-[#77717F]">Recommendation</label>
+                      <label className="text-xs font-medium text-[#777777]">Recommendation</label>
                       <select
                         value={overrideRec}
                         onChange={(e) => setOverrideRec(e.target.value as CandidateRecommendation)}
-                        className="w-full mt-1 bg-[#17141F] border border-[#292532] rounded-lg px-3 py-1.5 text-sm text-[#F5F3F7] focus:outline-none focus:border-[#FF6B02]"
+                        className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-3 py-1.5 text-sm text-[#111111] focus:outline-none focus:border-[#111111]"
                       >
                         <option value="strong_match">Strong Match</option>
                         <option value="potential_match">Potential Match</option>
@@ -723,13 +723,13 @@ export function RecruiterAiScreeningPage() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-[#77717F]">Override Justification / Recruiter Notes</label>
+                    <label className="text-xs font-medium text-[#777777]">Override Justification / Recruiter Notes</label>
                     <textarea
                       rows={2}
                       value={overrideReason}
                       onChange={(e) => setOverrideReason(e.target.value)}
                       placeholder="Explain why you are modifying the AI score or recommendation..."
-                      className="w-full mt-1 bg-[#17141F] border border-[#292532] rounded-lg p-2.5 text-xs text-[#F5F3F7] focus:outline-none focus:border-[#FF6B02]"
+                      className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg p-2.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
                     />
                   </div>
 
@@ -737,7 +737,7 @@ export function RecruiterAiScreeningPage() {
                     <Button
                       onClick={handleSaveOverride}
                       disabled={overrideSaving || !overrideReason.trim()}
-                      className="bg-[#FF6B02] text-[#020108] font-bold text-xs"
+                      className="bg-[#111111] text-white font-bold text-xs"
                     >
                       {overrideSaving ? 'Saving...' : 'Save Manual Override'}
                     </Button>
@@ -748,8 +748,8 @@ export function RecruiterAiScreeningPage() {
               {selectedEval.overridden && !isOverriding && selectedEval.overrideDetails && (
                 <div className="text-xs text-amber-400/90 bg-amber-500/10 p-3 rounded-lg border border-amber-500/20">
                   <div className="font-semibold">Modified by Recruiter:</div>
-                  <p className="mt-1 text-[#F5F3F7]">{selectedEval.overrideDetails.reason}</p>
-                  <span className="text-[10px] text-[#77717F] block mt-1">
+                  <p className="mt-1 text-[#111111]">{selectedEval.overrideDetails.reason}</p>
+                  <span className="text-[10px] text-[#777777] block mt-1">
                     Original Score: {selectedEval.overrideDetails.originalScore}% • Adjusted on {new Date(selectedEval.overrideDetails.overriddenAt).toLocaleDateString()}
                   </span>
                 </div>
@@ -764,15 +764,15 @@ export function RecruiterAiScreeningPage() {
         open={isCompareOpen}
         onClose={() => setIsCompareOpen(false)}
         maxWidth="2xl"
-        className="max-w-6xl bg-[#0D0B14] border-[#292532] text-[#F5F3F7]"
+        className="max-w-6xl bg-[#F5F6F7] border-[#E5E5E5] text-[#111111]"
       >
         <div className="space-y-6 max-h-[85vh] overflow-y-auto pr-1">
-          <div className="flex items-center justify-between border-b border-[#292532] pb-4">
+          <div className="flex items-center justify-between border-b border-[#E5E5E5] pb-4">
             <div>
-              <h2 className="text-xl font-bold text-[#F5F3F7] flex items-center gap-2">
-                <Scale className="w-5 h-5 text-[#FF6B02]" /> Candidate Side-by-Side Comparison
+              <h2 className="text-xl font-bold text-[#111111] flex items-center gap-2">
+                <Scale className="w-5 h-5 text-[#111111]" /> Candidate Side-by-Side Comparison
               </h2>
-              <p className="text-xs text-[#77717F] mt-1">
+              <p className="text-xs text-[#777777] mt-1">
                 Comparing {comparedEvals.length} evaluated applicants across all scoring dimensions.
               </p>
             </div>
@@ -780,45 +780,45 @@ export function RecruiterAiScreeningPage() {
 
           {loadingCompare ? (
             <div className="grid grid-cols-2 gap-4">
-              <Skeleton className="h-64 rounded-xl bg-[#17141F]" />
-              <Skeleton className="h-64 rounded-xl bg-[#17141F]" />
+              <Skeleton className="h-64 rounded-xl bg-[#FFFFFF]" />
+              <Skeleton className="h-64 rounded-xl bg-[#FFFFFF]" />
             </div>
           ) : (
             <div className={`grid grid-cols-1 md:grid-cols-${comparedEvals.length} gap-4`}>
               {comparedEvals.map((item) => (
-                <div key={item._id} className="p-4 rounded-xl bg-[#17141F] border border-[#292532] space-y-4">
+                <div key={item._id} className="p-4 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] space-y-4">
                   <div>
-                    <h3 className="font-bold text-base text-[#F5F3F7]">{item.applicationId?.candidateName || 'Candidate'}</h3>
+                    <h3 className="font-bold text-base text-[#111111]">{item.applicationId?.candidateName || 'Candidate'}</h3>
                     <div className="flex items-center justify-between mt-2">
-                      <span className="text-2xl font-extrabold text-[#FF6B02]">{item.overallScore}%</span>
+                      <span className="text-2xl font-extrabold text-[#111111]">{item.overallScore}%</span>
                       {getRecommendationBadge(item.recommendation)}
                     </div>
                   </div>
 
                   {/* Criteria Scores */}
-                  <div className="space-y-2 border-t border-[#292532] pt-3 text-xs">
+                  <div className="space-y-2 border-t border-[#E5E5E5] pt-3 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-[#77717F]">Skills</span>
-                      <span className="font-bold text-[#F5F3F7]">{item.criteriaScores.skills.score}%</span>
+                      <span className="text-[#777777]">Skills</span>
+                      <span className="font-bold text-[#111111]">{item.criteriaScores.skills.score}%</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[#77717F]">Experience</span>
-                      <span className="font-bold text-[#F5F3F7]">{item.criteriaScores.experience.score}%</span>
+                      <span className="text-[#777777]">Experience</span>
+                      <span className="font-bold text-[#111111]">{item.criteriaScores.experience.score}%</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[#77717F]">Education</span>
-                      <span className="font-bold text-[#F5F3F7]">{item.criteriaScores.education.score}%</span>
+                      <span className="text-[#777777]">Education</span>
+                      <span className="font-bold text-[#111111]">{item.criteriaScores.education.score}%</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[#77717F]">Projects</span>
-                      <span className="font-bold text-[#F5F3F7]">{item.criteriaScores.projects.score}%</span>
+                      <span className="text-[#777777]">Projects</span>
+                      <span className="font-bold text-[#111111]">{item.criteriaScores.projects.score}%</span>
                     </div>
                   </div>
 
                   {/* Top Strengths */}
-                  <div className="border-t border-[#292532] pt-3">
+                  <div className="border-t border-[#E5E5E5] pt-3">
                     <span className="text-[11px] font-semibold text-emerald-400 uppercase">Key Strengths</span>
-                    <ul className="text-xs text-[#F5F3F7] mt-1 space-y-1">
+                    <ul className="text-xs text-[#111111] mt-1 space-y-1">
                       {item.strengths.slice(0, 2).map((s, idx) => (
                         <li key={idx} className="line-clamp-2">• {s}</li>
                       ))}
@@ -826,11 +826,11 @@ export function RecruiterAiScreeningPage() {
                   </div>
 
                   {/* Top Missing */}
-                  <div className="border-t border-[#292532] pt-3">
+                  <div className="border-t border-[#E5E5E5] pt-3">
                     <span className="text-[11px] font-semibold text-rose-400 uppercase">Missing / Gaps</span>
-                    <ul className="text-xs text-[#F5F3F7] mt-1 space-y-1">
+                    <ul className="text-xs text-[#111111] mt-1 space-y-1">
                       {item.missingRequirements.length === 0 ? (
-                        <li className="text-[#77717F] italic">None detected</li>
+                        <li className="text-[#777777] italic">None detected</li>
                       ) : (
                         item.missingRequirements.slice(0, 2).map((m, idx) => (
                           <li key={idx} className="line-clamp-2">• {m}</li>

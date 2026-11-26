@@ -460,6 +460,142 @@
 
 ---
 
+### Phase 13: TechLight Complete Premium UI/UX Redesign (Editorial Monochrome Aesthetic)
+- [x] **TechLight Design System & Tokens**:
+  - Main background: `#FFFFFF`
+  - Primary text: `#111111`
+  - Top navigation bar: `#202124`
+  - Secondary background: `#F5F6F7`
+  - Secondary text: `#777777`
+  - Border colour: `#E5E5E5`
+  - Primary button: `#111111`, Button text: `#FFFFFF`
+  - Hover background: `#EEEEEE`
+  - Eliminated purple/blue AI gradients, neon colors, rainbow colors, excessive glassmorphism, and heavy shadows.
+- [x] **Public Website (`LandingPage.tsx`)**:
+  - Thin charcoal-black top information bar (`#202124`) with legal, contact, and social links.
+  - Minimal white navigation bar with logo and clear CTAs.
+  - Large bold editorial hero headline: *"Smarter Hiring. Better Talent. Faster Decisions."*
+  - Interactive platform preview composition with drag-and-drop resume upload and live AI extraction test.
+  - Split-layout platform introduction: *"Everything You Need to Hire Better."*
+  - Structured 8-feature grid for verified platform capabilities.
+  - 4-step workflow: *01 Create a Job*, *02 Discover Candidates*, *03 Evaluate Applications*, *04 Manage Hiring*.
+  - Multi-tab interactive product showcase (Screening Matrix, Pipeline Kanban, Analytics Funnel).
+  - Clean benefits grid and final CTA card: *"Build Your Next Great Team."*
+  - Dark TechLight footer with copyright, links, and compliance badges.
+- [x] **Authentication (`LoginPage.tsx` & `RegisterPage.tsx`)**:
+  - Clean white background, thin borders, centered panels.
+  - Dual-role support (Hiring Manager / Job Seeker) with instant toggle.
+  - Show/hide password visibility toggle, remember me, forgot password modal.
+  - Complete backend integration with zero simulated or fake logins.
+- [x] **Recruiter Dashboard Shell & Workspace Modules**:
+  - Responsive sidebar with clean `#F5F6F7` background, `#E5E5E5` borders, and `#111111` active states.
+  - Complete TechLight styling across Overview, Jobs, Candidates, AI Screening, Pipeline, Interviews, Analytics, and Settings.
+  - Working `/dashboard` redirect route to `/recruiter/overview`.
+- [x] **Verification & Quality Checks**:
+  - TypeScript & Vite build: 0 errors (`tsc -b && vite build` passed in 1.72s).
+  - Backend Vitest Suite: 148/148 tests passing across 12 test files.
+  - Playwright End-to-End Suite: 5/5 tests passing in 3.0s.
+
+---
+
+### Phase 14: Apple iOS-Inspired Refinement (Curves, Smooth Motion & Tactile Feedback)
+- [x] **Curved Geometry Language**:
+  - Main cards: 18–24px border radius (`rounded-2xl` / `rounded-[20px]`).
+  - Large sections & containers: 24–32px border radius (`rounded-3xl` / `rounded-[28px]` / `rounded-[32px]`).
+  - Buttons: 12–16px (`rounded-xl`) and pill-shaped badges (`rounded-full`).
+  - Input fields: 12–16px (`rounded-xl`).
+  - Modals & popups: 20–28px (`rounded-3xl` / `rounded-[24px]`).
+- [x] **Smooth Transitions & Easing**:
+  - Configured native iOS cubic-bezier easing curve (`cubic-bezier(0.16, 1, 0.3, 1)`).
+  - Smooth page and section scrolling (`scroll-behavior: smooth`).
+  - Card elevation hover animations (`hover:-translate-y-0.5 hover:shadow-ios-sm transition-all duration-200 ease-ios`).
+  - Tactile button press feedback (`active:scale-[0.98]`).
+  - Clean focus states on inputs (`focus:ring-2 focus:ring-[#111111]/10 focus:border-[#111111]`).
+- [x] **Color Palette Fidelity Preserved**:
+  - Kept strict TechLight monochrome palette (`#FFFFFF` background, `#111111` text & buttons, `#202124` topbar/footer, `#F5F6F7` secondary surfaces, `#E5E5E5` thin borders, `#777777` secondary text).
+- [x] **Full-Stack Verification**:
+  - Client production build: 0 TypeScript / bundling errors.
+  - Vitest server tests: 148/148 passing across 12 test files.
+  - Playwright E2E tests: 5/5 passing in 3.4s.
+
+---
+
+### Phase 15: Header Streamlining & Premium Pricing Section
+- [x] **Top Announcement Strip Removal**:
+  - Completely removed the charcoal top announcement bar (`#202124`), its status badges, sublinks, and social icons.
+  - Zero reserved empty space left at top; the sticky white navigation bar sits directly at top: 0.
+- [x] **Main Navigation Streamlined**:
+  - Links: *Home*, *Platform*, *Features*, *Pricing*, *About*, *Login*, *Get Started*.
+  - Smooth scroll to `#pricing`.
+  - Brand heading `HIRE FLOW AI` & `INTELLIGENT ATS` preserved for E2E compliance.
+- [x] **Apple iOS-Inspired Pricing Section (`#pricing`)**:
+  - Monthly vs. Yearly billing toggle with a dynamic 20% discount badge.
+  - **Starter Plan**: ₹0 forever free, up to 3 active jobs, basic applicant directory, layout-aware resume parsing.
+  - **Professional Plan**: ₹999/mo (₹799/mo on annual billing). Prominent styling, "Most Popular" pill badge, unlimited jobs, verifiable AI screening, candidate matching, Kanban pipeline, analytics.
+  - **Enterprise Plan**: Custom scale, multi-tenant workspace isolation, RBAC controls, MCP server, API integrations, and dedicated SLA.
+- [x] **Interactive Enterprise Inquiry Modal**:
+  - Built-in `Dialog` inquiry modal with contact fields and interactive submission feedback.
+- [x] **Regression & E2E Validation**:
+  - Production build: `vite build` 0 errors in 1.76s.
+  - Vitest server tests: 148/148 passing.
+  - Playwright E2E tests: 5/5 passing.
+
+---
+
+### Phase 16: Complete 4-Tier Subscription & Pricing System (COMPLETED)
+- [x] **4 Subscription Tiers Configured**:
+  - **FREE**: ₹0/mo (1 active job, 25 candidate profiles, basic tracking, basic dashboard, email support).
+  - **STARTER**: ₹999/mo (Yearly: ₹799/mo, ₹9,588/yr, Save ₹2,400; 5 active jobs, 250 candidate profiles, AI resume screening, candidate filtering, pipeline, basic analytics, email support).
+  - **PROFESSIONAL (MOST POPULAR)**: ₹2,499/mo (Yearly: ₹1,999/mo, ₹23,988/yr, Save ₹6,000; 25 active jobs, 2,500 candidate profiles, advanced AI resume analysis, AI candidate matching, ranking, interview scheduling, advanced analytics, priority support).
+  - **ENTERPRISE**: Custom quote (unlimited jobs, custom candidate limits, advanced AI workflows, multi-team RBAC, dedicated account manager, SLA).
+- [x] **Monthly/Yearly Billing Toggle**:
+  - Dynamic 20% annual discount calculations with clear savings tags and total annual billing amounts.
+- [x] **Full Feature Comparison Matrix**:
+  - Multi-category breakdown across *Capacity & Candidate Volume*, *AI Screening & Intelligence*, *Pipeline & Workflow Automation*, and *Security, Isolation & Integrations*.
+- [x] **Backend Plan Limit Enforcement**:
+  - Enforced in `server/src/controllers/job.controller.ts` (`createJob`, `updateJob`, `updateJobStatus`) blocking publishing when `activeJobsCount >= plan.limits.activeJobs` with HTTP 403.
+  - Draft creation remains available so recruiters never lose requisition drafts.
+- [x] **Recruiter Dashboard Plan & Quota Usage Integration**:
+  - Real-time Quota Usage Bar in `RecruiterOverviewPage.tsx` displaying live active jobs and candidate profile utilization gauges with limit warnings.
+  - "Manage Plan" modal allowing recruiters to upgrade tiers or submit enterprise inquiries directly inside their workspace.
+- [x] **Full-Stack Test & Visual Verification**:
+  - 148/148 Vitest server tests passing.
+  - Client production build: 0 TypeScript / bundling errors.
+  - Playwright E2E tests (`e2e/pricing.spec.ts` & `e2e/e2e-quality.spec.ts`): 10/10 passing in 7.8s total.
+  - Visual artifacts saved to artifact directory.
+
+---
+
+### Phase 17: Continuous Horizontal Card-Scrolling Marquee Stream (COMPLETED)
+- [x] **Seamless Multi-Row Infinite Marquee Architecture**:
+  - Built reusable `ContinuousCardMarquee` and `MarqueeCard` components in `client/src/components/showcase/ContinuousCardMarquee.tsx`.
+  - Configured 3 horizontal rows moving continuously from right to left using GPU-accelerated CSS keyframe transforms (`translate3d`).
+  - Seamless zero-jump loop achieved by duplicating card arrays (`[...cards, ...cards]`) with `-50%` translation.
+  - Staggered speeds across rows: Row 1 (`42s`), Row 2 (`32s` - faster staggered throughput), Row 3 (`48s` - slower parallax depth).
+- [x] **Realistic SaaS UI Recruitment Cards**:
+  - **Candidate Cards**: Sophia Vance (Staff Systems Architect), Marcus Chen (Lead ML Engineer), Elena Rostova (Product Designer), Aria Montgomery (Eng Manager).
+  - **AI Citations**: PyMuPDF-extracted resume quotes, criteria fit scores, and page/paragraph verification.
+  - **Interview Management**: Technical deep dive calendar schedules with Google Meet integration and live time slots.
+  - **Pipeline Transitions**: Dynamic stage shifts (Screening → Panel) with recruiter notes and fit scores.
+  - **Semantic Radar**: Multi-criteria weighted rubrics (Architecture, TypeScript, Leadership) with progress bars.
+  - **Active Requisitions**: Department, location, applicant counts, and quota status.
+  - **Offer Finalization**: Extended compensation packages, equity, and audit-verified SLAs.
+  - **MCP Client Protocol**: Claude Desktop queries and authorized workspace tokens.
+- [x] **Interactive & Visual Polish**:
+  - Smooth edge fading on both left and right sides via `-webkit-mask-image` and soft gradient overlays.
+  - Apple liquid glass aesthetic: `bg-white/88 backdrop-blur-md`, subtle specular highlights, `rounded-[20px]`, and soft layered shadows.
+  - Interactive hover pause: freezes animation smoothly when hovering over any card.
+  - Responsive layout for desktop, tablet, and mobile devices.
+  - Respects `prefers-reduced-motion`.
+- [x] **Full-Stack Verification**:
+  - 148/148 Vitest server tests passing.
+  - Client production build: 0 TypeScript / bundling errors.
+  - Playwright E2E tests (`e2e/marquee.spec.ts`): 2/2 tests passed in 1.2s.
+  - Complete Playwright suite: 12/12 tests passing across quality, pricing, and marquee in 7.2s.
+  - Screenshot captured at `screenshots/continuous_card_marquee.png`.
+
+---
+
 ### Key Architectural Decisions
 1. **Monorepo / Workspace Layout**: Client and server are organized as distinct npm workspaces sharing unified root scripts (`npm run dev`, `npm run build`, `npm test`).
 2. **Resume Parsing Strategy**: Hybrid approach using Python's high-fidelity libraries (`PyMuPDF` for vector/layout text in PDFs and `python-docx` for Word documents) via a clean subprocess/IPC boundary, feeding structured text directly into the Node.js Gemini AI screening engine.

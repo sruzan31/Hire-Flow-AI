@@ -40,13 +40,13 @@ export function ApplicantLayout() {
           <div className="flex items-center gap-8">
             <Link to="/" className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#FF6B02] via-orange-500 to-amber-400 p-0.5 flex items-center justify-center shadow-md shadow-[#FF6B02]/25">
-                <Sparkles className="w-5 h-5 text-[#020108]" />
+                <Sparkles className="w-5 h-5 text-white" />
               </div>
               <div className="flex flex-col">
                 <span className="font-extrabold text-sm tracking-tight text-foreground">
                   HIRE FLOW
                 </span>
-                <span className="text-[10px] font-mono text-[#FF6B02] font-semibold">
+                <span className="text-[10px] font-mono text-[#111111] font-semibold">
                   APPLICANT PORTAL
                 </span>
               </div>
@@ -64,8 +64,8 @@ export function ApplicantLayout() {
                       cn(
                         'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition duration-150',
                         isActive
-                          ? 'bg-[#FF6B02]/15 text-[#FF6B02] border border-[#FF6B02]/30 font-semibold shadow-[0_0_15px_rgba(255,107,2,0.15)]'
-                          : 'text-[#77717F] hover:text-[#F5F3F7] hover:bg-[#17141F]'
+                          ? 'bg-[#111111]/15 text-[#111111] border border-[#111111]/30 font-semibold shadow-[0_0_15px_rgba(255,107,2,0.15)]'
+                          : 'text-[#777777] hover:text-[#111111] hover:bg-[#FFFFFF]'
                       )
                     }
                   >

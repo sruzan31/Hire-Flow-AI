@@ -67,6 +67,9 @@ export interface IJob extends Document {
   preferredSkills: string[];
   location: string;
   isRemote: boolean;
+  workplaceType: 'remote' | 'hybrid' | 'on-site';
+  vacancies: number;
+  deadline?: Date;
   employmentType: EmploymentType;
   experienceLevel: ExperienceLevel;
   yearsExperience: {
@@ -164,6 +167,20 @@ const JobSchema = new Schema<IJob>(
       type: Boolean,
       default: false,
       index: true,
+    },
+    workplaceType: {
+      type: String,
+      enum: ['remote', 'hybrid', 'on-site'],
+      default: 'remote',
+      index: true,
+    },
+    vacancies: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
+    deadline: {
+      type: Date,
     },
     employmentType: {
       type: String,

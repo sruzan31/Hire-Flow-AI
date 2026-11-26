@@ -4,6 +4,9 @@ import { z } from 'zod';
 import { Workspace } from '../models/Workspace.model.js';
 import { Membership, WorkspaceRole } from '../models/Membership.model.js';
 import { User } from '../models/User.model.js';
+import { Job } from '../models/Job.model.js';
+import { Application } from '../models/Application.model.js';
+import { HIREFLOW_PLANS, getNormalizedPlan } from '../config/plans.config.js';
 
 const createWorkspaceSchema = z.object({
   name: z.string().min(2, 'Workspace name must be at least 2 characters'),
@@ -438,5 +441,165 @@ export async function acceptInvite(req: Request, res: Response): Promise<void> {
     success: true,
     message: 'Invitation accepted! You now have access to the workspace.',
     data: { workspaceId: membership.workspaceId },
+  });
+}
+
+// -------------------------------------------------------------
+// SUBSCRIPTION & PLAN MANAGEMENT
+// -------------------------------------------------------------
+
+export async function getWorkspaceSubscription(req: Request, res: Response): Promise<void> {
+  if (!req.workspace) {
+    res.status(400).json({ success: false, message: 'Active workspace required' });
+    return;
+  }
+
+  const workspace = await Workspace.findById(req.workspace._id);
+  if (!workspace) {
+    res.status(404).json({ success: false, message: 'Workspace not found' });
+    return;
+  }
+
+  const plan = getNormalizedPlan(workspace.plan);
+
+  // Compute live database usage
+  const [activeJobsCount, candidatesCount] = await Promise.all([
+    Job.countDocuments({ workspaceId: workspace._id, status: 'published' }),
+    Application.countDocuments({ workspaceId: workspace._id }),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    data: {
+      planId: plan.id,
+      planName: plan.name,
+      billingCycle: workspace.billingCycle || 'monthly',
+      planDetails: plan,
+      usage: {
+        activeJobs: activeJobsCount,
+        activeJobsLimit: plan.limits.activeJobs,
+        candidateProfiles: candidatesCount,
+        candidateProfilesLimit: plan.limits.candidateProfiles,
+      },
+      allPlans: Object.values(HIREFLOW_PLANS),
+    },
+  });
+}
+
+const changePlanSchema = z.object({
+  plan: z.enum(['starter', 'growth', 'business', 'enterprise']),
+  billingCycle: z.enum(['monthly', 'yearly']).default('monthly'),
+});
+
+export async function changeWorkspacePlan(req: Request, res: Response): Promise<void> {
+  if (!req.workspace) {
+    res.status(400).json({ success: false, message: 'Active workspace required' });
+    return;
+  }
+
+  const parsed = changePlanSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      success: false,
+      message: 'Invalid plan selection',
+      errors: parsed.error.flatten().fieldErrors,
+    });
+    return;
+  }
+
+  const { plan: targetPlanId, billingCycle } = parsed.data;
+  const targetPlan = HIREFLOW_PLANS[targetPlanId];
+
+  // If selecting Enterprise, direct to consultation
+  if (targetPlanId === 'enterprise') {
+    res.status(200).json({
+      success: true,
+      message: 'Enterprise consultation request initiated. A dedicated specialist will contact you.',
+      requiresConsultation: true,
+      data: {
+        targetPlan,
+      },
+    });
+    return;
+  }
+
+  // Downgrade check: verify current active jobs fit within target limits
+  const activeJobsCount = await Job.countDocuments({
+    workspaceId: req.workspace._id,
+    status: 'published',
+  });
+
+  if (activeJobsCount > targetPlan.limits.activeJobs) {
+    res.status(400).json({
+      success: false,
+      message: `Cannot change to ${targetPlan.name} plan: Workspace currently has ${activeJobsCount} published active jobs, but the ${targetPlan.name} limit is ${targetPlan.limits.activeJobs}. Please close or pause excess jobs first.`,
+      code: 'EXCEEDS_TARGET_LIMIT',
+      currentActiveJobs: activeJobsCount,
+      targetLimit: targetPlan.limits.activeJobs,
+    });
+    return;
+  }
+
+  const updatedWorkspace = await Workspace.findByIdAndUpdate(
+    req.workspace._id,
+    {
+      plan: targetPlanId,
+      billingCycle,
+    },
+    { new: true }
+  );
+
+  res.status(200).json({
+    success: true,
+    message: `Workspace subscription updated to ${targetPlan.name} (${billingCycle} billing) successfully.`,
+    data: {
+      workspace: updatedWorkspace,
+      plan: targetPlan,
+      billingCycle,
+    },
+  });
+}
+
+const salesInquirySchema = z.object({
+  name: z.string().min(2, 'Name is required'),
+  email: z.string().email('Valid email is required'),
+  company: z.string().min(1, 'Company is required'),
+  teamSize: z.string().optional().default('50-200'),
+  message: z.string().optional().default(''),
+});
+
+export async function submitSalesInquiry(req: Request, res: Response): Promise<void> {
+  const parsed = salesInquirySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      success: false,
+      message: 'Validation failed',
+      errors: parsed.error.flatten().fieldErrors,
+    });
+    return;
+  }
+
+  const lead = parsed.data;
+
+  console.log('Enterprise Sales Inquiry received:', {
+    ...lead,
+    workspaceId: req.workspace?._id,
+    userId: req.user?.userId,
+    receivedAt: new Date().toISOString(),
+  });
+
+  res.status(200).json({
+    success: true,
+    message: `Thank you, ${lead.name}! Your Enterprise consultation request for ${lead.company} has been received. Our solutions team will contact you within 1 business day.`,
+    data: { lead },
+  });
+}
+
+export async function getPublicPlans(req: Request, res: Response): Promise<void> {
+  res.status(200).json({
+    success: true,
+    data: {
+      plans: Object.values(HIREFLOW_PLANS),
+    },
   });
 }

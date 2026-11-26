@@ -26,27 +26,27 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] select-none rounded-lg';
+      'inline-flex items-center justify-center font-medium transition-all duration-200 ease-ios focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]/20 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] select-none rounded-xl';
 
     const variants = {
       primary:
-        'bg-[#FF6B02] text-[#020108] font-bold hover:bg-[#FF7A1A] shadow-sm shadow-[#FF6B02]/25 hover:shadow-[0_0_20px_rgba(255,107,2,0.35)] border border-[#FF6B02]',
+        'bg-[#111111] text-[#FFFFFF] hover:bg-[#202124] border border-[#111111] shadow-xs hover:shadow-sm',
       secondary:
-        'bg-[#FF6B02]/5 text-[#F5F3F7] font-semibold border border-[#FF6B02]/40 hover:border-[#FF6B02] hover:bg-[#FF6B02]/15 hover:shadow-[0_0_15px_rgba(255,107,2,0.2)]',
+        'bg-[#F5F6F7] text-[#111111] border border-[#E5E5E5] hover:bg-[#EEEEEE]',
       outline:
-        'border border-[#292532] bg-[#0D0B14]/80 text-[#F5F3F7] hover:border-[#FF6B02]/60 hover:bg-[#17141F] hover:text-[#FF6B02]',
+        'border border-[#E5E5E5] bg-[#FFFFFF] text-[#111111] hover:bg-[#F5F6F7] hover:border-[#111111]/30',
       ghost:
-        'hover:bg-[#17141F] hover:text-[#FF6B02] text-[#77717F]',
+        'hover:bg-[#EEEEEE] hover:text-[#111111] text-[#777777]',
       destructive:
-        'bg-rose-500/10 text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 shadow-sm shadow-rose-500/20',
-      link: 'text-[#FF6B02] underline-offset-4 hover:underline p-0 h-auto',
+        'bg-rose-600 text-white hover:bg-rose-700 border border-rose-600 shadow-xs',
+      link: 'text-[#111111] underline-offset-4 hover:underline p-0 h-auto',
     };
 
     const sizes = {
-      sm: 'h-8 px-3 text-xs gap-1.5',
-      md: 'h-9 px-4 text-sm gap-2',
-      lg: 'h-11 px-6 text-base gap-2.5',
-      icon: 'h-9 w-9 p-0',
+      sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
+      md: 'h-10 px-4 text-sm gap-2 rounded-xl',
+      lg: 'h-12 px-6 text-base gap-2.5 rounded-xl',
+      icon: 'h-10 w-10 p-0 rounded-xl',
     };
 
     return (

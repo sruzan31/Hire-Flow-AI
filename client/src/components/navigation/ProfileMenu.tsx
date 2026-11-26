@@ -52,7 +52,7 @@ export function ProfileMenu({ currentRole }: ProfileMenuProps) {
         className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-secondary/60 transition border border-transparent hover:border-border/60"
       >
         <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#FF6B02] via-orange-500 to-amber-400 p-0.5 flex items-center justify-center shadow-sm">
-          <div className="w-full h-full bg-[#0D0B14] rounded-[7px] flex items-center justify-center text-xs font-bold text-[#F5F3F7]">
+          <div className="w-full h-full bg-[#F5F6F7] rounded-[7px] flex items-center justify-center text-xs font-bold text-[#111111]">
             {userName.charAt(0).toUpperCase()}
           </div>
         </div>
@@ -70,11 +70,11 @@ export function ProfileMenu({ currentRole }: ProfileMenuProps) {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 8 }}
+            initial={{ opacity: 0, scale: 0.96, y: 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 8 }}
-            transition={{ duration: 0.15 }}
-            className="absolute right-0 mt-2 w-64 rounded-2xl border border-[#292532] bg-[#17141F] p-3 shadow-2xl z-50 text-[#F5F3F7]"
+            exit={{ opacity: 0, scale: 0.96, y: 6 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="absolute right-0 mt-2 w-64 rounded-2xl border border-[#E5E5E5]/80 bg-[#FFFFFF]/95 backdrop-blur-xl p-3 shadow-ios-md z-50 text-[#111111]"
           >
             {/* User identity */}
             <div className="p-2 border-b border-border/60 mb-2">
