@@ -2,7 +2,14 @@ import axios from 'axios';
 
 function resolveApiBaseUrl(): string {
   const raw = import.meta.env.VITE_API_URL?.trim();
-  if (!raw) return '/api';
+  if (!raw) {
+    if (import.meta.env.PROD) {
+      console.error(
+        '[Hire Flow AI] VITE_API_URL is not configured. API requests are falling back to /api on the frontend origin, which causes 405 errors on static hosting. Set VITE_API_URL in Vercel Environment Variables and redeploy.'
+      );
+    }
+    return '/api';
+  }
   const normalized = raw.replace(/\/+$/, '');
   return normalized.endsWith('/api') ? normalized : `${normalized}/api`;
 }
