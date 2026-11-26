@@ -16,19 +16,19 @@ import { PricingSection } from '@/components/pricing/PricingSection';
 
 const faqs = [
   {
-    question: 'How does the 14-day free trial work for paid plans?',
+    question: 'How does billing work for Starter, Growth, and Business plans?',
     answer:
-      'You get full access to all features of your selected tier (Starter or Professional) for 14 days without restriction. No payment is taken upfront, and you can switch between tiers or cancel at any time directly in your dashboard.',
+      'Starter (₹999/mo), Growth (₹2,499/mo), and Business (₹5,999/mo) can be billed monthly or annually. You can switch plans or adjust your billing cycle directly from your workspace settings.',
   },
   {
-    question: 'What happens when I reach my active job or candidate profile limits?',
+    question: 'What happens when I reach my active job or AI analysis limits?',
     answer:
-      'When your active published job limit is reached, draft jobs can still be composed and saved. To publish additional openings, you can close finished roles or upgrade seamlessly to the next tier. Candidate applications beyond plan limits will trigger an upgrade reminder without losing applicant data.',
+      'When your active published job limit is reached, draft jobs can still be composed and saved. To publish additional openings, you can close finished roles or upgrade to Growth or Business.',
   },
   {
-    question: 'Can I switch between monthly and yearly billing anytime?',
+    question: 'Can I switch between monthly and annual billing anytime?',
     answer:
-      'Yes. When switching from monthly to annual billing, your 20% discount is applied immediately and prorated against any remaining monthly credits.',
+      'Yes. Switching to annual billing applies a 15% discount automatically across Starter (₹849/mo), Growth (₹2,124/mo), and Business (₹5,099/mo).',
   },
   {
     question: 'Are candidate evaluations and AI citations verifiable?',

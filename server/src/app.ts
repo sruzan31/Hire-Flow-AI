@@ -26,16 +26,27 @@ import { notFoundHandler, globalErrorHandler } from './middleware/errorHandler.j
 export function createApp(): Express {
   const app = express();
 
+  // Trust Render / reverse-proxy headers for rate limiting and secure cookies
+  if (env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+  }
+
+  const normalizeOrigin = (url: string) => url.trim().replace(/\/+$/, '');
+
   // Compute allowed CORS origins dynamically
   const configuredOrigins = env.CORS_ORIGINS
-    ? env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+    ? env.CORS_ORIGINS.split(',').map(normalizeOrigin).filter(Boolean)
     : [];
+
+  const devOrigins =
+    env.NODE_ENV !== 'production'
+      ? ['http://localhost:5173', 'http://127.0.0.1:5173']
+      : [];
 
   const allowedOrigins = Array.from(
     new Set([
-      env.CLIENT_URL,
-      'http://localhost:5173',
-      'http://127.0.0.1:5173',
+      ...(env.CLIENT_URL ? [normalizeOrigin(env.CLIENT_URL)] : []),
+      ...devOrigins,
       ...configuredOrigins,
     ])
   );
@@ -81,6 +92,16 @@ export function createApp(): Express {
   if (env.NODE_ENV !== 'test') {
     app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
   }
+
+  // Root service status endpoint (useful for Render root URL checks)
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      success: true,
+      service: 'Hire Flow AI Backend',
+      environment: env.NODE_ENV,
+      health: '/api/health',
+    });
+  });
 
   // API Routes
   app.use('/api', healthRouter);

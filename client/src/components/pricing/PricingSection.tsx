@@ -210,7 +210,7 @@ export function PricingSection({
       </div>
 
       {/* 4 Pricing Plan Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 xl:gap-6 items-stretch">
         {plans.map((plan) => {
           const isGrowth = plan.id === 'growth';
           const isEnterprise = plan.id === 'enterprise';
@@ -231,12 +231,12 @@ export function PricingSection({
           return (
             <motion.div
               key={plan.id}
-              whileHover={prefersReducedMotion ? undefined : { y: -4 }}
+              whileHover={prefersReducedMotion ? undefined : { y: -6 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              className={`relative rounded-[24px] p-6 sm:p-7 flex flex-col justify-between h-full transition-all duration-250 bg-[#FFFFFF] ${
+              className={`relative min-w-0 rounded-[24px] p-6 xl:p-7 flex flex-col justify-between h-full transition-all duration-300 backdrop-blur-md ${
                 isGrowth
-                  ? 'border-2 border-[#0F172A] shadow-[0_20px_50px_-12px_rgba(15,23,42,0.12)] ring-4 ring-[#2563EB]/[0.06] z-10'
-                  : 'border border-[#E2E8F0] shadow-[0_6px_20px_-6px_rgba(15,23,42,0.06)] hover:border-[#94A3B8] hover:shadow-[0_14px_32px_-8px_rgba(15,23,42,0.10)]'
+                  ? 'bg-white/95 border-2 border-[#0F172A] shadow-[0_20px_50px_-12px_rgba(15,23,42,0.14)] hover:shadow-[0_26px_60px_-12px_rgba(37,99,235,0.18)] ring-4 ring-[#2563EB]/[0.08] z-10'
+                  : 'bg-white/85 border border-[#E2E8F0]/90 shadow-[0_8px_24px_-6px_rgba(15,23,42,0.06)] hover:border-[#94A3B8] hover:bg-white hover:shadow-[0_18px_38px_-10px_rgba(15,23,42,0.12)]'
               }`}
             >
               {/* Most Popular Pill */}
@@ -249,10 +249,10 @@ export function PricingSection({
                 </div>
               )}
 
-              <div className="space-y-5">
+              <div className="flex flex-col flex-1">
                 {/* Plan Header */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="space-y-2 pb-4">
+                  <div className="flex items-center justify-between gap-2 min-h-[24px]">
                     <span
                       className={`text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                         isGrowth
@@ -269,34 +269,34 @@ export function PricingSection({
                     )}
                   </div>
                   <h3 className="text-xl font-bold text-[#0F172A] pt-1">{plan.name}</h3>
-                  <p className="text-xs text-[#64748B] leading-relaxed min-h-[38px]">
+                  <p className="text-xs text-[#64748B] leading-relaxed md:min-h-[54px]">
                     {plan.tagline}
                   </p>
                 </div>
 
                 {/* Pricing Display */}
-                <div className="pt-1 pb-4 border-b border-[#E2E8F0]">
+                <div className="pt-1 pb-5 mb-5 border-b border-[#E2E8F0]/90 md:min-h-[96px] flex flex-col justify-between">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0F172A] font-mono">
+                    <span className="text-3xl xl:text-[34px] font-extrabold tracking-tight text-[#0F172A] font-mono whitespace-nowrap">
                       {displayPrice}
                     </span>
                     {!isEnterprise && (
-                      <span className="text-xs text-[#64748B] font-medium">/ month</span>
+                      <span className="text-xs text-[#64748B] font-medium whitespace-nowrap">/ month</span>
                     )}
                   </div>
-                  <div className="text-[11px] text-[#475569] mt-1.5 min-h-[28px] leading-snug font-medium">
+                  <div className="text-[11px] text-[#475569] mt-2 min-h-[30px] leading-snug font-medium">
                     {billingSubtext}
                   </div>
                 </div>
 
                 {/* Included Features */}
-                <div className="space-y-2.5 text-xs">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#64748B]">
+                <div className="space-y-3 text-xs flex-1">
+                  <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#64748B]">
                     Included Capabilities
                   </span>
-                  <ul className="space-y-2">
+                  <ul className="space-y-2.5">
                     {plan.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-start gap-2.5 text-[#1E293B]">
+                      <li key={idx} className="flex items-start gap-2.5 text-[#1E293B] leading-snug">
                         <Check className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
                         <span className={idx < 3 ? 'font-semibold text-[#0F172A]' : ''}>
                           {feature}
@@ -308,7 +308,7 @@ export function PricingSection({
               </div>
 
               {/* CTA Button */}
-              <div className="pt-7">
+              <div className="pt-7 mt-auto">
                 <Button
                   variant={isGrowth ? 'primary' : 'outline'}
                   size="lg"
