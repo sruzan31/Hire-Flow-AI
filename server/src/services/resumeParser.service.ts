@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import { ParsedResume, IParsedResume, ParsingStatus } from '../models/ParsedResume.model.js';
 import { CandidateProfile } from '../models/CandidateProfile.model.js';
 import { validateFileSignature, computeFileHash } from '../utils/fileSignature.js';
+import { env } from '../config/env.js';
 
 export interface ParseResumeOptions {
   filePath: string;
@@ -59,9 +60,30 @@ export class ResumeParserService {
   }
 
   /**
-   * Executes the Python extraction engine in an isolated child process.
+   * Executes the Python extraction engine via remote HTTP service (RESUME_PARSER_URL)
+   * if configured, or in an isolated local child process otherwise.
    */
-  private static runPythonExtractor(filePath: string): Promise<any> {
+  private static async runPythonExtractor(filePath: string): Promise<any> {
+    if (env.RESUME_PARSER_URL) {
+      const baseUrl = env.RESUME_PARSER_URL.replace(/\/+$/, '');
+      const fileBuffer = fs.readFileSync(filePath);
+      const response = await fetch(`${baseUrl}/parse`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'X-Filename': path.basename(filePath),
+        },
+        body: fileBuffer,
+        signal: AbortSignal.timeout(25000),
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(`Remote resume parser returned ${response.status}: ${text.slice(0, 300)}`);
+      }
+      return response.json();
+    }
+
     return new Promise((resolve, reject) => {
       const pythonBin = this.resolvePythonPath();
       const scriptPath = this.resolveScriptPath();

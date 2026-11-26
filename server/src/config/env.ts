@@ -32,6 +32,9 @@ const envSchema = z.object({
   // Model Context Protocol (MCP) server configuration
   MCP_ENABLED: z.string().transform((v) => v === 'true' || v === '1').default('true'),
   MCP_API_KEY: z.string().optional().default(''),
+  // Optional remote Python resume-parser service URL (for split Render deployment)
+  RESUME_PARSER_URL: z.string().optional().default(''),
+  MAX_RESUME_SIZE_MB: z.string().transform(Number).default('10'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -39,6 +42,22 @@ const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
   console.error('❌ Invalid environment configuration:', parsed.error.format());
   throw new Error('Environment variable validation failed');
+}
+
+if (parsed.data.NODE_ENV === 'production') {
+  const missing: string[] = [];
+  if (!parsed.data.MONGODB_URI || parsed.data.MONGODB_URI.includes('127.0.0.1')) {
+    missing.push('MONGODB_URI (must point to a production MongoDB Atlas cluster)');
+  }
+  if (parsed.data.JWT_SECRET === 'hire-flow-development-secret-key-32-chars-min') {
+    missing.push('JWT_SECRET (must not use development default)');
+  }
+  if (parsed.data.COOKIE_SECRET === 'cookie-dev-secret-12345') {
+    missing.push('COOKIE_SECRET (must not use development default)');
+  }
+  if (missing.length > 0) {
+    throw new Error(`Missing or insecure production environment variables: ${missing.join(', ')}`);
+  }
 }
 
 export const env = parsed.data;

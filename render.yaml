@@ -41,3 +41,18 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      - key: RESUME_PARSER_URL
+        fromService:
+          type: web
+          name: hire-flow-resume-parser
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: hire-flow-resume-parser
+    runtime: python
+    plan: starter
+    rootDir: resume-parser
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /health
+    autoDeploy: true

@@ -22,12 +22,16 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
+      role="status"
       className={cn(
         'flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-dashed border-border/80 bg-card/40',
         className
       )}
     >
-      <div className="w-12 h-12 rounded-2xl bg-secondary/60 border border-border/80 flex items-center justify-center text-muted-foreground mb-4 shadow-sm">
+      <div
+        aria-hidden="true"
+        className="w-12 h-12 rounded-2xl bg-secondary/60 border border-border/80 flex items-center justify-center text-muted-foreground mb-4 shadow-sm"
+      >
         {icon || <FolderSearch className="w-6 h-6" />}
       </div>
       <h3 className="text-base font-semibold text-foreground mb-1">{title}</h3>
