@@ -15,6 +15,7 @@ interface AuthContextType {
   loading: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<void>;
+  loginWithDemo: () => Promise<void>;
   register: (data: {
     name: string;
     email: string;
@@ -66,6 +67,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(res.data.data.user);
         setWorkspace(res.data.data.workspace);
         // Refresh full memberships list
+        await refreshSession();
+      }
+    } catch (err) {
+      const message = (err as Error).message;
+      setError(message);
+      throw err;
+    }
+  };
+
+  const loginWithDemo = async () => {
+    setError(null);
+    try {
+      const res = await api.post('/auth/demo-login');
+      if (res.data.success) {
+        setUser(res.data.data.user);
+        setWorkspace(res.data.data.workspace);
         await refreshSession();
       }
     } catch (err) {
@@ -133,6 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         error,
         login,
+        loginWithDemo,
         register,
         logout,
         switchWorkspace,

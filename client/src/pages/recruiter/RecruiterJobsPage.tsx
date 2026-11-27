@@ -14,12 +14,12 @@ import {
   MapPin,
   AlertCircle,
   DollarSign,
-  Eye,
   Clock,
   TrendingUp,
   LayoutGrid,
   List,
   RefreshCw,
+  MoreHorizontal,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -112,9 +112,41 @@ export function RecruiterJobsPage() {
   const [inspectMetrics, setInspectMetrics] = useState<JobPerformanceMetrics | null>(null);
   const [inspectLoading, setInspectLoading] = useState(false);
 
-  // Confirmation Modals
+  // Confirmation Modals & Card Overflow Menu
   const [deleteConfirmJobId, setDeleteConfirmJobId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [openMenuJobId, setOpenMenuJobId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openMenuJobId) return;
+    const close = () => setOpenMenuJobId(null);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [openMenuJobId]);
+
+  const renderJobStatusPill = (status: JobStatus) => {
+    if (status === 'published') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#D4D4D8] bg-[#FFFFFF] text-[11px] font-medium text-[#09090B] whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#09090B]" />
+          Published
+        </span>
+      );
+    }
+    if (status === 'draft') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#E4E4E7] bg-[#FFFFFF] text-[11px] font-medium text-[#52525B] whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full border border-[#09090B]" />
+          Draft
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F4F4F5] border border-[#E4E4E7] text-[11px] font-medium text-[#52525B] capitalize whitespace-nowrap">
+        {status}
+      </span>
+    );
+  };
 
   // Fetch Jobs List from Backend
   const fetchJobs = useCallback(async (isRefresh = false) => {
@@ -382,362 +414,334 @@ export function RecruiterJobsPage() {
   });
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* 1. TOP HEADER & METRIC OVERVIEW */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-[#E5E5E5]">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-              Job Requisitions & Pipeline Management
+    <div className="space-y-6">
+      {/* 1. TOP HEADER */}
+      <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#E4E4E7]">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-[#09090B] leading-tight">
+              Jobs
             </h1>
-            <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Live ATS
+            <span className="inline-flex items-center gap-1.5 text-[13px] text-[#52525B] whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#52525B]" />
+              Synced
             </span>
           </div>
-          <p className="text-xs text-[#777777] mt-0.5">
-            Configure role requisitions, set weighted AI screening criteria, and monitor applicant pipelines.
+          <p className="text-[14px] text-[#52525B] mt-1">
+            Manage open requisitions, screening criteria weights, and applicant pipelines.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="outline"
-            size="sm"
+            size="md"
             onClick={() => fetchJobs(true)}
             disabled={refreshing}
-            className="h-9 px-3 text-xs text-[#777777] hover:text-[#111111]"
+            aria-label="Refresh jobs"
             title="Refresh jobs"
+            className="px-2.5"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#111111]' : ''}`} />
+            <RefreshCw className={`w-4 h-4 text-[#52525B] ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
           </Button>
 
           <Button
-            size="sm"
+            size="md"
             onClick={handleOpenCreateModal}
-            className="h-9 px-4 text-xs font-semibold shadow-md shadow-xs"
-            leftIcon={<Plus className="w-4 h-4" />}
+            leftIcon={<Plus className="w-4 h-4" strokeWidth={1.75} />}
           >
-            Create New Job
+            Create job
           </Button>
         </div>
       </div>
 
-      {/* Metric Cards (Total, Active, Draft, Closed) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <Card
-          onClick={() => setStatusFilter('all')}
-          className={`p-4 rounded-2xl bg-[#FFFFFF] border-[#E5E5E5] hover:border-[#111111]/50 transition cursor-pointer ${
-            statusFilter === 'all' ? 'border-[#111111] ring-1 ring-[#FF6B02]/30' : ''
-          }`}
-        >
-          <div className="flex items-center justify-between pb-1">
-            <span className="text-[11px] font-semibold text-[#777777]">Total Requisitions</span>
-            <div className="w-7 h-7 rounded-lg bg-[#111111]/15 text-[#111111] flex items-center justify-center">
-              <Briefcase className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="text-2xl font-extrabold font-mono text-[#111111]">
-            {counts.all}
-          </div>
-          <div className="text-[10px] text-[#777777] mt-1">Across all hiring pipelines</div>
-        </Card>
-
-        <Card
-          onClick={() => setStatusFilter('published')}
-          className={`p-4 rounded-2xl bg-[#FFFFFF] border-[#E5E5E5] hover:border-emerald-500/50 transition cursor-pointer ${
-            statusFilter === 'published' ? 'border-emerald-500 ring-1 ring-emerald-500/30' : ''
-          }`}
-        >
-          <div className="flex items-center justify-between pb-1">
-            <span className="text-[11px] font-semibold text-[#777777]">Active & Published</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
-              <Play className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="text-2xl font-extrabold font-mono text-emerald-400">
-            {counts.published}
-          </div>
-          <div className="text-[10px] text-emerald-400/80 mt-1">Accepting applicants</div>
-        </Card>
-
-        <Card
-          onClick={() => setStatusFilter('draft')}
-          className={`p-4 rounded-2xl bg-[#FFFFFF] border-[#E5E5E5] hover:border-amber-500/50 transition cursor-pointer ${
-            statusFilter === 'draft' ? 'border-amber-500 ring-1 ring-amber-500/30' : ''
-          }`}
-        >
-          <div className="flex items-center justify-between pb-1">
-            <span className="text-[11px] font-semibold text-[#777777]">Draft Requisitions</span>
-            <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
-              <Clock className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="text-2xl font-extrabold font-mono text-amber-400">
-            {counts.draft}
-          </div>
-          <div className="text-[10px] text-amber-400/80 mt-1">Pending review & weights</div>
-        </Card>
-
-        <Card
-          onClick={() => setStatusFilter('closed')}
-          className={`p-4 rounded-2xl bg-[#FFFFFF] border-[#E5E5E5] hover:border-rose-500/50 transition cursor-pointer ${
-            statusFilter === 'closed' ? 'border-rose-500 ring-1 ring-rose-500/30' : ''
-          }`}
-        >
-          <div className="flex items-center justify-between pb-1">
-            <span className="text-[11px] font-semibold text-[#777777]">Closed / Paused</span>
-            <div className="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center">
-              <Pause className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="text-2xl font-extrabold font-mono text-rose-400">
-            {counts.closed + counts.paused}
-          </div>
-          <div className="text-[10px] text-[#777777] mt-1">Ingestion halted</div>
-        </Card>
+      {/* Stat Cards (Total, Published, Drafts, Closed) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-fr">
+        {[
+          { key: 'all', label: 'Total', value: counts.all, sub: 'All requisitions', icon: Briefcase },
+          { key: 'published', label: 'Published', value: counts.published, sub: 'Accepting applicants', icon: Play },
+          { key: 'draft', label: 'Drafts', value: counts.draft, sub: 'Pending publish', icon: Clock },
+          { key: 'closed', label: 'Closed', value: counts.closed + counts.paused, sub: 'Closed or paused', icon: Pause },
+        ].map((stat) => {
+          const Icon = stat.icon;
+          const isSelected = statusFilter === stat.key;
+          return (
+            <Card
+              key={stat.key}
+              onClick={() => setStatusFilter(stat.key)}
+              className={`p-4 rounded-[12px] bg-[#FFFFFF] cursor-pointer flex flex-col justify-between transition-all hover:border-[#D4D4D8] hover:shadow-sm ${
+                isSelected ? 'border-[#D4D4D8] bg-[#FAFAFA]' : 'border-[#E4E4E7]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-[#52525B] truncate" title={stat.label}>
+                  {stat.label}
+                </span>
+                <Icon className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+              </div>
+              <div className="text-[28px] font-semibold tracking-tight text-[#09090B] my-1.5 leading-none">
+                {stat.value}
+              </div>
+              <div className="text-[13px] text-[#52525B] truncate">{stat.sub}</div>
+            </Card>
+          );
+        })}
       </div>
 
-      {/* 2. SEARCH, FILTERS & CONTROLS */}
-      <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#E5E5E5] flex flex-col md:flex-row md:items-center justify-between gap-3">
-        {/* Search Input */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#777777] pointer-events-none" />
+      {/* 2. FILTER BAR */}
+      <div className="p-3 rounded-[12px] bg-[#FFFFFF] border border-[#E4E4E7] flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#52525B] pointer-events-none" strokeWidth={1.75} />
           <input
             type="text"
-            placeholder="Search by title, department, or required skill..."
+            placeholder="Search by title, department, or skill..."
+            aria-label="Search jobs"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-xl border border-[#E5E5E5] bg-[#F5F6F7] text-xs text-[#111111] placeholder:text-[#777777] focus:outline-none focus:border-[#111111] focus:bg-[#FFFFFF] transition"
+            className="w-full h-9 pl-9 pr-3 rounded-[8px] border border-[#E4E4E7] bg-[#FAFAFA] text-[13px] text-[#09090B] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#18181B] focus:bg-[#FFFFFF] transition-colors"
           />
         </div>
 
-        {/* Filters & Toggles */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Department Filter */}
-          <select
-            value={departmentFilter}
-            onChange={(e) => setDepartmentFilter(e.target.value)}
-            className="h-9 px-3 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
-          >
-            <option value="all">All Departments</option>
-            <option value="Engineering">Engineering</option>
-            <option value="Product">Product</option>
-            <option value="Design">Design</option>
-            <option value="Marketing">Marketing</option>
-            <option value="Sales">Sales</option>
-            <option value="Operations">Operations</option>
-          </select>
+        <select
+          aria-label="Filter by department"
+          value={departmentFilter}
+          onChange={(e) => setDepartmentFilter(e.target.value)}
+          className="h-9 w-40 px-3 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-[13px] text-[#09090B] focus:outline-none focus:border-[#18181B]"
+        >
+          <option value="all">All departments</option>
+          <option value="Engineering">Engineering</option>
+          <option value="Product">Product</option>
+          <option value="Design">Design</option>
+          <option value="Data">Data</option>
+          <option value="Marketing">Marketing</option>
+          <option value="Sales">Sales</option>
+          <option value="Operations">Operations</option>
+        </select>
 
-          {/* Workplace Filter */}
-          <select
-            value={workplaceFilter}
-            onChange={(e) => setWorkplaceFilter(e.target.value)}
-            className="h-9 px-3 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
-          >
-            <option value="all">All Workplace Types</option>
-            <option value="remote">Remote Only</option>
-            <option value="hybrid">Hybrid</option>
-            <option value="on-site">On-Site</option>
-          </select>
+        <select
+          aria-label="Filter by workplace type"
+          value={workplaceFilter}
+          onChange={(e) => setWorkplaceFilter(e.target.value)}
+          className="h-9 w-36 px-3 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-[13px] text-[#09090B] focus:outline-none focus:border-[#18181B]"
+        >
+          <option value="all">All workplaces</option>
+          <option value="remote">Remote</option>
+          <option value="hybrid">Hybrid</option>
+          <option value="on-site">On-site</option>
+        </select>
 
-          {/* Sort Control */}
-          <select
-            value={`${sortBy}-${sortOrder}`}
-            onChange={(e) => {
-              const [sb, so] = e.target.value.split('-');
-              setSortBy(sb as any);
-              setSortOrder(so as any);
-            }}
-            className="h-9 px-3 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
-          >
-            <option value="createdAt-desc">Newest First</option>
-            <option value="createdAt-asc">Oldest First</option>
-            <option value="applicationsCount-desc">Highest Applicants</option>
-            <option value="title-asc">Title (A-Z)</option>
-          </select>
+        <select
+          aria-label="Sort jobs"
+          value={`${sortBy}-${sortOrder}`}
+          onChange={(e) => {
+            const [sb, so] = e.target.value.split('-');
+            setSortBy(sb as any);
+            setSortOrder(so as any);
+          }}
+          className="h-9 w-40 px-3 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-[13px] text-[#09090B] focus:outline-none focus:border-[#18181B]"
+        >
+          <option value="createdAt-desc">Newest first</option>
+          <option value="createdAt-asc">Oldest first</option>
+          <option value="applicationsCount-desc">Most applicants</option>
+          <option value="title-asc">Title (A–Z)</option>
+        </select>
 
-          {/* View Mode Toggle */}
-          <div className="inline-flex p-0.5 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5]">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded-lg text-xs transition ${
-                viewMode === 'grid' ? 'bg-[#111111] text-white' : 'text-[#777777] hover:text-[#111111]'
-              }`}
-              title="Grid View"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded-lg text-xs transition ${
-                viewMode === 'table' ? 'bg-[#111111] text-white' : 'text-[#777777] hover:text-[#111111]'
-              }`}
-              title="Table View"
-            >
-              <List className="w-3.5 h-3.5" />
-            </button>
-          </div>
+        <div
+          role="group"
+          aria-label="View mode"
+          className="inline-flex p-0.5 rounded-[8px] bg-[#F4F4F5] border border-[#E4E4E7] shrink-0"
+        >
+          <button
+            type="button"
+            onClick={() => setViewMode('grid')}
+            aria-label="Grid view"
+            aria-pressed={viewMode === 'grid'}
+            className={`h-8 w-8 inline-flex items-center justify-center rounded-[6px] transition-colors ${
+              viewMode === 'grid' ? 'bg-[#FFFFFF] text-[#09090B] shadow-2xs' : 'text-[#52525B] hover:text-[#09090B]'
+            }`}
+          >
+            <LayoutGrid className="w-4 h-4" strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('table')}
+            aria-label="List view"
+            aria-pressed={viewMode === 'table'}
+            className={`h-8 w-8 inline-flex items-center justify-center rounded-[6px] transition-colors ${
+              viewMode === 'table' ? 'bg-[#FFFFFF] text-[#09090B] shadow-2xs' : 'text-[#52525B] hover:text-[#09090B]'
+            }`}
+          >
+            <List className="w-4 h-4" strokeWidth={1.75} />
+          </button>
         </div>
       </div>
 
       {/* 3. JOB LISTINGS (GRID OR TABLE) */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-fr">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Skeleton key={i} className="h-64 rounded-2xl bg-[#FFFFFF]" />
+            <Skeleton key={i} className="h-60 rounded-[12px] bg-[#FFFFFF] border border-[#E4E4E7]" />
           ))}
         </div>
       ) : displayedJobs.length === 0 ? (
-        <Card className="rounded-2xl border-[#E5E5E5] bg-[#FFFFFF] p-12 text-center">
-          <Briefcase className="w-12 h-12 text-[#292532] mx-auto mb-3" />
-          <h3 className="text-base font-bold text-[#111111]">No Job Openings Found</h3>
-          <p className="text-xs text-[#777777] max-w-md mx-auto mt-1">
+        <Card className="rounded-[12px] border-[#E4E4E7] bg-[#FFFFFF] p-12 text-center">
+          <Briefcase className="w-8 h-8 text-[#52525B] mx-auto mb-3" strokeWidth={1.75} />
+          <h3 className="text-[16px] font-semibold text-[#09090B]">No job positions found</h3>
+          <p className="text-[14px] text-[#52525B] max-w-md mx-auto mt-1">
             {searchQuery || statusFilter !== 'all' || departmentFilter !== 'all'
-              ? 'No jobs match your current search or filters. Try adjusting your search criteria.'
-              : 'Create your first job opening to start receiving applicants and screening candidates with Gemini AI.'}
+              ? 'No positions match your current filters. Try adjusting your search criteria.'
+              : 'Create your first job requisition to start receiving applicants and running AI screening.'}
           </p>
           <div className="mt-5">
-            <Button size="sm" onClick={handleOpenCreateModal} leftIcon={<Plus className="w-4 h-4" />}>
-              Create New Job Opening
+            <Button size="md" onClick={handleOpenCreateModal} leftIcon={<Plus className="w-4 h-4" strokeWidth={1.75} />}>
+              Create job
             </Button>
           </div>
         </Card>
       ) : viewMode === 'grid' ? (
         /* GRID VIEW */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-fr">
           {displayedJobs.map((job) => {
             const jobId = job._id || job.id;
+            const visibleSkills = job.requiredSkills?.slice(0, 3) || [];
+            const overflowSkills = job.requiredSkills?.slice(3) || [];
+            const hasSalary = Boolean(job.salary && (job.salary.min > 0 || job.salary.max > 0));
+
             return (
               <Card
                 key={jobId}
-                className="rounded-2xl border-[#E5E5E5] bg-[#FFFFFF] hover:border-[#111111]/50 transition duration-200 flex flex-col justify-between overflow-hidden group shadow-lg"
+                className="rounded-[12px] border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#D4D4D8] hover:shadow-sm transition-all flex flex-col h-full overflow-visible"
               >
-                <div className="p-5">
-                  {/* Status & Department Header */}
-                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#E5E5E5]/60">
-                    <span className="text-[11px] font-mono font-semibold text-[#111111] uppercase tracking-wider">
+                <div className="p-5 flex-1 flex flex-col">
+                  {/* Header Row: Department overline + Status pill */}
+                  <div className="flex items-center justify-between gap-2 pb-3">
+                    <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#52525B] truncate">
                       {job.department}
                     </span>
-                    <Badge
-                      variant={
-                        job.status === 'published'
-                          ? 'success'
-                          : job.status === 'draft'
-                          ? 'warning'
-                          : job.status === 'paused'
-                          ? 'cyan'
-                          : 'destructive'
-                      }
-                      size="sm"
-                    >
-                      {job.status}
-                    </Badge>
+                    {renderJobStatusPill(job.status)}
                   </div>
 
-                  {/* Title */}
+                  {/* Title (16px/600, max 2 lines) */}
                   <h3
                     onClick={() => handleInspectJob(job)}
-                    className="text-base font-bold text-[#111111] group-hover:text-[#111111] transition cursor-pointer truncate"
+                    className="text-[16px] font-semibold text-[#09090B] line-clamp-2 cursor-pointer hover:underline leading-snug"
                     title={job.title}
                   >
                     {job.title}
                   </h3>
 
-                  {/* Metadata Row */}
-                  <div className="flex flex-wrap items-center gap-2 mt-2 text-[11px] text-[#777777]">
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-[#111111]" />
-                      {job.location} {job.isRemote && '(Remote)'}
+                  {/* Meta Row: location · type · level */}
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-2.5 text-[13px] text-[#52525B]">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                      <MapPin className="w-3.5 h-3.5 text-[#52525B]" strokeWidth={1.75} />
+                      {job.location}
                     </span>
-                    <span>•</span>
-                    <span className="capitalize">{job.employmentType}</span>
-                    <span>•</span>
-                    <span className="capitalize">{job.experienceLevel}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="capitalize whitespace-nowrap">{job.employmentType}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="capitalize whitespace-nowrap">{job.experienceLevel}</span>
                   </div>
 
-                  {/* Salary & Vacancies */}
-                  <div className="mt-2 text-xs font-mono text-[#111111]">
-                    {job.salary && (job.salary.min > 0 || job.salary.max > 0) ? (
+                  {/* Compensation */}
+                  <div className="mt-2 text-[13px] text-[#52525B]">
+                    {hasSalary ? (
                       <span>
-                        ${job.salary.min.toLocaleString()} - ${job.salary.max.toLocaleString()} {job.salary.currency}
+                        ${job.salary!.min.toLocaleString()} – ${job.salary!.max.toLocaleString()} {job.salary!.currency}
                       </span>
                     ) : (
-                      <span className="text-[#777777]">Competitive compensation</span>
+                      <span>Compensation not listed</span>
                     )}
                   </div>
 
-                  {/* Required Skills Chips */}
-                  <div className="flex flex-wrap gap-1.5 mt-3">
-                    {job.requiredSkills?.slice(0, 3).map((skill, idx) => (
+                  {/* Skills: max 3 chips + +N overflow chip */}
+                  <div className="flex items-center gap-1.5 mt-4 flex-wrap">
+                    {visibleSkills.map((skill, idx) => (
                       <span
                         key={idx}
-                        className="px-2 py-0.5 rounded-md bg-[#F5F6F7] border border-[#E5E5E5] text-[10px] text-[#111111] font-mono"
+                        className="px-2 py-0.5 rounded-[6px] bg-[#F4F4F5] border border-[#E4E4E7] text-[12px] text-[#09090B] whitespace-nowrap"
                       >
                         {skill}
                       </span>
                     ))}
-                    {job.requiredSkills && job.requiredSkills.length > 3 && (
-                      <span className="px-1.5 py-0.5 rounded-md text-[10px] text-[#777777]">
-                        +{job.requiredSkills.length - 3} more
+                    {overflowSkills.length > 0 && (
+                      <span
+                        title={overflowSkills.join(', ')}
+                        className="px-2 py-0.5 rounded-[6px] bg-[#FFFFFF] border border-[#E4E4E7] text-[12px] text-[#52525B] whitespace-nowrap cursor-default"
+                      >
+                        +{overflowSkills.length}
                       </span>
                     )}
                   </div>
                 </div>
 
-                {/* Card Footer Actions */}
-                <div className="p-4 border-t border-[#E5E5E5] bg-[#F5F6F7]/50 flex items-center justify-between text-xs">
-                  <div
-                    onClick={() => handleInspectJob(job)}
-                    className="cursor-pointer group-hover:text-[#111111] transition"
-                  >
-                    <div className="text-sm font-bold font-mono text-[#111111]">
-                      {job.applicationsCount || 0}
-                    </div>
-                    <div className="text-[10px] text-[#777777]">Applications</div>
-                  </div>
+                {/* Footer pinned to bottom */}
+                <div className="px-5 py-3.5 border-t border-[#E4E4E7] bg-[#FAFAFA] rounded-b-[12px] flex items-center justify-between gap-2">
+                  <span className="text-[13px] text-[#52525B] whitespace-nowrap">
+                    {job.applicationsCount || 0} {(job.applicationsCount || 0) === 1 ? 'applicant' : 'applicants'}
+                  </span>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 relative">
                     <Button
-                      variant="ghost"
+                      variant="secondary"
                       size="sm"
                       onClick={() => handleInspectJob(job)}
-                      className="h-8 px-2.5 text-xs text-[#777777] hover:text-[#111111]"
-                      title="Inspect Job & Performance"
                     >
-                      <Eye className="w-3.5 h-3.5 mr-1 text-[#111111]" />
-                      <span>Details</span>
+                      View
                     </Button>
 
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleOpenEditModal(job)}
-                      className="h-8 px-2 text-xs"
-                      title="Edit Job"
+                    <button
+                      type="button"
+                      aria-label={`More actions for ${job.title}`}
+                      aria-expanded={openMenuJobId === jobId}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenMenuJobId((prev) => (prev === jobId ? null : jobId));
+                      }}
+                      className="h-8 w-8 inline-flex items-center justify-center rounded-[8px] border border-[#E4E4E7] bg-[#FFFFFF] text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#09090B]"
                     >
-                      <Edit className="w-3.5 h-3.5" />
-                    </Button>
+                      <MoreHorizontal className="w-4 h-4" strokeWidth={1.75} />
+                    </button>
 
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDuplicateJob(jobId)}
-                      className="h-8 px-2 text-xs text-[#777777] hover:text-[#111111]"
-                      title="Duplicate Requisition"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDeleteConfirmJobId(jobId)}
-                      className="h-8 px-2 text-xs text-rose-400 hover:bg-rose-500/10"
-                      title="Delete Requisition"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
+                    {openMenuJobId === jobId && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="absolute right-0 bottom-10 w-40 rounded-[10px] border border-[#E4E4E7] bg-[#FFFFFF] shadow-sm p-1 z-30"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuJobId(null);
+                            handleOpenEditModal(job);
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[13px] text-[#09090B] hover:bg-[#F4F4F5] text-left"
+                        >
+                          <Edit className="w-3.5 h-3.5 text-[#52525B]" strokeWidth={1.75} />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuJobId(null);
+                            handleDuplicateJob(jobId);
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[13px] text-[#09090B] hover:bg-[#F4F4F5] text-left"
+                        >
+                          <Copy className="w-3.5 h-3.5 text-[#52525B]" strokeWidth={1.75} />
+                          Duplicate
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuJobId(null);
+                            setDeleteConfirmJobId(jobId);
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[13px] text-[#09090B] hover:bg-[#F4F4F5] text-left"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 text-[#52525B]" strokeWidth={1.75} />
+                          Delete
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </Card>
@@ -746,121 +750,83 @@ export function RecruiterJobsPage() {
         </div>
       ) : (
         /* TABLE VIEW */
-        <Card className="rounded-2xl border-[#E5E5E5] bg-[#FFFFFF] overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-b border-[#E5E5E5] bg-[#F5F6F7]/60">
-                <TableHead className="text-xs text-[#777777]">Job Opening & Department</TableHead>
-                <TableHead className="text-xs text-[#777777]">Workplace & Type</TableHead>
-                <TableHead className="text-xs text-[#777777]">Status</TableHead>
-                <TableHead className="text-xs text-[#777777]">Applicants</TableHead>
-                <TableHead className="text-xs text-[#777777]">AI Weights</TableHead>
-                <TableHead className="text-xs text-[#777777]">Created</TableHead>
-                <TableHead className="text-xs text-[#777777] text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {displayedJobs.map((job) => {
-                const jobId = job._id || job.id;
-                return (
-                  <TableRow
-                    key={jobId}
-                    className="border-b border-[#E5E5E5]/60 hover:bg-[#F5F6F7]/40 transition"
-                  >
-                    <TableCell>
-                      <div
-                        onClick={() => handleInspectJob(job)}
-                        className="cursor-pointer"
-                      >
-                        <div className="font-bold text-xs text-[#111111] hover:text-[#111111] transition">
-                          {job.title}
-                        </div>
-                        <div className="text-[10px] text-[#777777]">{job.department}</div>
-                      </div>
-                    </TableCell>
-
-                    <TableCell className="text-xs text-[#111111]">
-                      <div>{job.location}</div>
-                      <div className="text-[10px] text-[#777777] capitalize">
-                        {job.workplaceType || (job.isRemote ? 'Remote' : 'On-Site')} • {job.employmentType}
-                      </div>
-                    </TableCell>
-
-                    <TableCell>
-                      <Badge
-                        variant={
-                          job.status === 'published'
-                            ? 'success'
-                            : job.status === 'draft'
-                            ? 'warning'
-                            : job.status === 'paused'
-                            ? 'cyan'
-                            : 'destructive'
-                        }
-                        size="sm"
-                      >
-                        {job.status}
-                      </Badge>
-                    </TableCell>
-
-                    <TableCell>
-                      <span className="font-mono font-bold text-xs text-[#111111]">
-                        {job.applicationsCount || 0}
-                      </span>
-                    </TableCell>
-
-                    <TableCell>
-                      <div className="text-[10px] font-mono text-[#777777]">
-                        S:{job.screeningWeights?.skills}% E:{job.screeningWeights?.experience}% P:{job.screeningWeights?.projects}%
-                      </div>
-                    </TableCell>
-
-                    <TableCell className="text-xs text-[#777777] font-mono">
-                      {new Date(job.createdAt).toLocaleDateString()}
-                    </TableCell>
-
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="sm"
+        <Card className="rounded-[12px] border-[#E4E4E7] bg-[#FFFFFF] overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-b border-[#E4E4E7] bg-[#FAFAFA]">
+                  <TableHead className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#52525B]">Title</TableHead>
+                  <TableHead className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#52525B]">Department</TableHead>
+                  <TableHead className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#52525B]">Location</TableHead>
+                  <TableHead className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#52525B]">Status</TableHead>
+                  <TableHead className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#52525B]">Applicants</TableHead>
+                  <TableHead className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#52525B]">Updated</TableHead>
+                  <TableHead className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#52525B] text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {displayedJobs.map((job) => {
+                  const jobId = job._id || job.id;
+                  return (
+                    <TableRow
+                      key={jobId}
+                      className="border-b border-[#E4E4E7] hover:bg-[#F4F4F5]/60 transition-colors"
+                    >
+                      <TableCell>
+                        <button
+                          type="button"
                           onClick={() => handleInspectJob(job)}
-                          className="h-7 px-2 text-xs text-[#777777] hover:text-[#111111]"
+                          className="font-semibold text-[14px] text-[#09090B] hover:underline text-left"
                         >
-                          <Eye className="w-3.5 h-3.5 mr-1 text-[#111111]" />
-                          Inspect
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleOpenEditModal(job)}
-                          className="h-7 px-2 text-xs"
-                        >
-                          <Edit className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDuplicateJob(jobId)}
-                          className="h-7 px-2 text-xs text-[#777777]"
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDeleteConfirmJobId(jobId)}
-                          className="h-7 px-2 text-xs text-rose-400 hover:bg-rose-500/10"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                          {job.title}
+                        </button>
+                      </TableCell>
+                      <TableCell className="text-[13px] text-[#52525B]">{job.department}</TableCell>
+                      <TableCell className="text-[13px] text-[#52525B] whitespace-nowrap">{job.location}</TableCell>
+                      <TableCell>{renderJobStatusPill(job.status)}</TableCell>
+                      <TableCell className="text-[13px] font-medium text-[#09090B]">
+                        {job.applicationsCount || 0}
+                      </TableCell>
+                      <TableCell className="text-[13px] text-[#52525B] whitespace-nowrap">
+                        {new Date(job.updatedAt || job.createdAt).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button variant="ghost" size="sm" onClick={() => handleInspectJob(job)}>
+                            View
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Edit ${job.title}`}
+                            onClick={() => handleOpenEditModal(job)}
+                          >
+                            <Edit className="w-4 h-4 text-[#52525B]" strokeWidth={1.75} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Duplicate ${job.title}`}
+                            onClick={() => handleDuplicateJob(jobId)}
+                          >
+                            <Copy className="w-4 h-4 text-[#52525B]" strokeWidth={1.75} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Delete ${job.title}`}
+                            onClick={() => setDeleteConfirmJobId(jobId)}
+                          >
+                            <Trash2 className="w-4 h-4 text-[#52525B]" strokeWidth={1.75} />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
         </Card>
       )}
 
@@ -1704,8 +1670,8 @@ export function RecruiterJobsPage() {
         maxWidth="sm"
       >
         <div className="space-y-4 pt-2">
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300">
-            <AlertCircle className="w-4 h-4 inline mr-1 text-rose-400" />
+          <div className="p-3 rounded-[8px] bg-[#F4F4F5] border border-[#E4E4E7] text-xs text-[#09090B]">
+            <AlertCircle className="w-4 h-4 inline mr-1.5 text-[#52525B]" strokeWidth={1.75} />
             This action cannot be undone. Any candidates already associated with this job will retain their application records.
           </div>
 

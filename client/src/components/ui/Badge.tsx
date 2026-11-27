@@ -14,19 +14,19 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const variants = {
-    default: 'bg-[#111111] text-[#FFFFFF] border-[#111111]',
-    secondary: 'bg-[#F5F6F7] text-[#111111] border-[#E5E5E5]',
-    success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    warning: 'bg-amber-50 text-amber-800 border-amber-200',
-    destructive: 'bg-rose-50 text-rose-800 border-rose-200',
-    outline: 'border border-[#E5E5E5] text-[#777777] bg-white',
-    cyan: 'bg-[#F5F6F7] text-[#111111] border-[#E5E5E5]',
-    purple: 'bg-slate-100 text-slate-800 border-[#E5E5E5]',
+    default: 'bg-[#18181B] text-[#FFFFFF] border-[#18181B]',
+    secondary: 'bg-[#F4F4F5] text-[#52525B] border-[#E4E4E7]',
+    success: 'bg-[#FFFFFF] text-[#09090B] border-[#D4D4D8]',
+    warning: 'bg-[#FFFFFF] text-[#52525B] border-[#E4E4E7]',
+    destructive: 'bg-[#F4F4F5] text-[#52525B] border-[#E4E4E7]',
+    outline: 'border border-[#E4E4E7] text-[#52525B] bg-[#FFFFFF]',
+    cyan: 'bg-[#F4F4F5] text-[#09090B] border-[#E4E4E7]',
+    purple: 'bg-[#F4F4F5] text-[#52525B] border-[#E4E4E7]',
   };
 
   const sizes = {
-    sm: 'text-[11px] px-2 py-0.5 font-medium',
-    md: 'text-xs px-2.5 py-0.5 font-semibold',
+    sm: 'text-[11px] px-2 py-0.5 font-medium whitespace-nowrap',
+    md: 'text-xs px-2.5 py-0.5 font-medium whitespace-nowrap',
   };
 
   return (

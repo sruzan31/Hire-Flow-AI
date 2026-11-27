@@ -48,23 +48,24 @@ export function ProfileMenu({ currentRole }: ProfileMenuProps) {
   return (
     <div className="relative" ref={menuRef}>
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-secondary/60 transition border border-transparent hover:border-border/60"
+        aria-label="User account menu"
+        aria-expanded={open}
+        className="flex items-center gap-2 p-1.5 rounded-[8px] hover:bg-[#F4F4F5] transition border border-transparent hover:border-[#E4E4E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#09090B] whitespace-nowrap shrink-0"
       >
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#FF6B02] via-orange-500 to-amber-400 p-0.5 flex items-center justify-center shadow-sm">
-          <div className="w-full h-full bg-[#F5F6F7] rounded-[7px] flex items-center justify-center text-xs font-bold text-[#111111]">
-            {userName.charAt(0).toUpperCase()}
-          </div>
+        <div className="w-8 h-8 rounded-[8px] bg-[#18181B] text-[#FFFFFF] flex items-center justify-center text-xs font-semibold shrink-0">
+          {userName.charAt(0).toUpperCase()}
         </div>
-        <div className="hidden md:flex flex-col text-left">
-          <span className="text-xs font-semibold text-foreground leading-none">
+        <div className="hidden xl:flex flex-col text-left max-w-[140px] min-w-0">
+          <span className="text-[13px] font-semibold text-[#09090B] leading-tight truncate">
             {userName}
           </span>
-          <span className="text-[10px] text-muted-foreground capitalize mt-0.5 font-mono">
+          <span className="text-[11px] text-[#52525B] capitalize leading-tight">
             {user?.role || currentRole}
           </span>
         </div>
-        <ChevronDown className="w-3.5 h-3.5 text-muted-foreground hidden md:block" />
+        <ChevronDown className="w-3.5 h-3.5 text-[#52525B] hidden xl:block shrink-0" />
       </button>
 
       <AnimatePresence>

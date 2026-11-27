@@ -26,10 +26,14 @@ export function Breadcrumbs() {
   if (pathSegments.length === 0) return null;
 
   return (
-    <nav className="flex items-center gap-1.5 text-xs text-muted-foreground select-none" aria-label="Breadcrumb">
+    <nav
+      className="flex items-center gap-1.5 text-[13px] text-[#52525B] select-none whitespace-nowrap min-w-0"
+      aria-label="Breadcrumb"
+    >
       <Link
         to="/"
-        className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition"
+        aria-label="Home"
+        className="flex items-center gap-1 text-[#52525B] hover:text-[#09090B] transition shrink-0"
       >
         <Home className="w-3.5 h-3.5" />
       </Link>
@@ -39,16 +43,16 @@ export function Breadcrumbs() {
         const label = routeLabels[segment] || segment.replace(/-/g, ' ');
 
         return (
-          <div key={url} className="flex items-center gap-1.5">
-            <ChevronRight className="w-3 h-3 text-muted-foreground/50" />
+          <div key={url} className="flex items-center gap-1.5 whitespace-nowrap shrink-0">
+            <ChevronRight className="w-3 h-3 text-[#A1A1AA] shrink-0" />
             {isLast ? (
-              <span className="font-semibold text-foreground capitalize">
+              <span className="font-semibold text-[#09090B] whitespace-nowrap">
                 {label}
               </span>
             ) : (
               <Link
                 to={url}
-                className="text-muted-foreground hover:text-foreground transition capitalize"
+                className="text-[#52525B] hover:text-[#09090B] transition whitespace-nowrap"
               >
                 {label}
               </Link>

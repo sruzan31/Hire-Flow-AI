@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Mail,
@@ -11,6 +11,9 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Copy,
+  Check,
+  Briefcase,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -36,8 +39,61 @@ export function LoginPage() {
   const [newPassword, setNewPassword] = useState('');
   const [resetSuccess, setResetSuccess] = useState<string | null>(null);
 
-  const { login } = useAuth();
+  // Demo login state (credentials come from backend/env, never hardcoded in production JS)
+  const [demoEnabled, setDemoEnabled] = useState(false);
+  const [demoEmail, setDemoEmail] = useState('');
+  const [demoLoading, setDemoLoading] = useState(false);
+  const [copiedCreds, setCopiedCreds] = useState(false);
+  const envDemoPassword = import.meta.env.VITE_DEMO_PASSWORD || '';
+
+  const { login, loginWithDemo } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/auth/demo-status')
+      .then((res) => {
+        if (!active) return;
+        if (res.data?.success && res.data?.data?.enabled) {
+          setDemoEnabled(true);
+          setDemoEmail(res.data.data.email || '');
+        }
+      })
+      .catch(() => {
+        // Demo mode unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleDemoLogin = async () => {
+    setErrorMessage(null);
+    setDemoLoading(true);
+    try {
+      await loginWithDemo();
+      navigate('/recruiter/overview');
+    } catch (err) {
+      setErrorMessage((err as Error).message || 'Demo login failed. Please try again.');
+    } finally {
+      setDemoLoading(false);
+    }
+  };
+
+  const handleCopyDemoCredentials = async () => {
+    if (!demoEmail) return;
+    const text = envDemoPassword
+      ? `Email: ${demoEmail}\nPassword: ${envDemoPassword}`
+      : demoEmail;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCreds(true);
+      setTimeout(() => setCopiedCreds(false), 2000);
+    } catch {
+      // Ignore clipboard errors
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -240,6 +296,70 @@ export function LoginPage() {
               Create an account
             </Link>
           </div>
+
+          {/* Demo Login Section */}
+          {demoEnabled && (
+            <div className="mt-6 pt-6 border-t border-[#E5E5E5] space-y-3.5">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] flex items-center justify-center shrink-0 mt-0.5">
+                  <Briefcase className="w-4 h-4 text-[#111111]" />
+                </div>
+                <div>
+                  <h2 className="text-xs font-bold text-[#111111]">
+                    Want to explore Hire Flow AI?
+                  </h2>
+                  <p className="text-[11px] text-[#777777] mt-0.5 leading-relaxed">
+                    Access our demo recruiter workspace and explore the recruitment workflow.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 flex items-center justify-between gap-2 text-[11px]">
+                <div className="space-y-0.5 min-w-0 font-mono text-[#0F172A]">
+                  <div className="truncate">
+                    <span className="text-[#64748B] font-sans">Email: </span>
+                    {demoEmail}
+                  </div>
+                  {envDemoPassword && (
+                    <div className="truncate">
+                      <span className="text-[#64748B] font-sans">Password: </span>
+                      {envDemoPassword}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyDemoCredentials}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] text-[11px] font-semibold text-[#0F172A] hover:bg-[#F1F5F9] transition-colors shrink-0"
+                >
+                  {copiedCreds ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-600" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3 text-[#64748B]" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                onClick={handleDemoLogin}
+                loading={demoLoading}
+                disabled={loading}
+                className="w-full border-[#0F172A]/20 bg-[#FFFFFF] text-[#0F172A] hover:bg-[#0F172A] hover:text-white font-semibold transition-all"
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+              >
+                Continue with Demo Account
+              </Button>
+            </div>
+          )}
         </div>
       </div>
 

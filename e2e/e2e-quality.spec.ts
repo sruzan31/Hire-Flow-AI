@@ -77,7 +77,7 @@ test.describe('HireFlow AI - Full-Stack E2E Quality & Navigation Suite', () => {
     // Navigate to Analytics & Copilot
     await page.click('a[href*="/recruiter/analytics"]');
     await expect(page).toHaveURL(/.*\/recruiter\/analytics/);
-    await expect(page.locator('text=Recruitment Analytics').first()).toBeVisible();
+    await expect(page.locator('h1:has-text("Analytics")').first()).toBeVisible();
   });
 
   test('4. AI Recruiting Assistant Drawer interaction in Recruiter UI', async ({ page }) => {

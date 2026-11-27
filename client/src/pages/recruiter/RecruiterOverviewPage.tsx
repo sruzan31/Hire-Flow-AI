@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
@@ -9,15 +9,19 @@ import {
   Clock,
   Plus,
   Search,
-  Eye,
   RefreshCw,
-  TrendingUp,
   AlertCircle,
-  ChevronRight,
   Activity,
-  Layers,
   Bell,
   Sliders,
+  Video,
+  ClipboardCheck,
+  FileCheck2,
+  GitPullRequest,
+  BarChart3,
+  ShieldAlert,
+  Settings,
+  UserCheck,
   Zap,
   ArrowUpRight,
 } from 'lucide-react';
@@ -28,11 +32,11 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  CartesianGrid,
 } from 'recharts';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/Table';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -50,6 +54,88 @@ interface NotificationItem {
   type: string;
   read: boolean;
   createdAt?: string;
+}
+
+interface InterviewItem {
+  _id?: string;
+  id?: string;
+  title?: string;
+  roundType?: string;
+  scheduledAt?: string;
+  status?: string;
+  meetingLink?: string;
+  candidateName?: string;
+  applicationId?: { candidateName?: string; candidateEmail?: string } | any;
+  candidateId?: { name?: string; email?: string } | string;
+  jobId?: { title?: string } | string;
+  interviewers?: Array<{ name?: string; email?: string }>;
+}
+
+const WORKSPACE_MODULES = [
+  {
+    name: 'Jobs',
+    description: 'Job creation, publishing, editing and synchronization.',
+    to: '/recruiter/jobs',
+    icon: Briefcase,
+  },
+  {
+    name: 'Candidate Management',
+    description: 'Candidate profiles, search, filters and management.',
+    to: '/recruiter/candidates',
+    icon: Users,
+  },
+  {
+    name: 'Candidate Applications',
+    description: 'Application tracking and status management.',
+    to: '/recruiter/applications',
+    icon: FileCheck2,
+  },
+  {
+    name: 'AI Screening',
+    description: 'Screening results, scores and recommendations.',
+    to: '/recruiter/ai-screening',
+    icon: Sparkles,
+  },
+  {
+    name: 'Hiring Pipeline Kanban',
+    description: 'Live drag-and-drop candidate workflow.',
+    to: '/recruiter/pipeline',
+    icon: GitPullRequest,
+  },
+  {
+    name: 'Interviews',
+    description: 'Interview scheduling and feedback.',
+    to: '/recruiter/interviews',
+    icon: Calendar,
+  },
+  {
+    name: 'Analytics',
+    description: 'Recruitment performance and reports.',
+    to: '/recruiter/analytics',
+    icon: BarChart3,
+  },
+  {
+    name: 'Team Members & Permissions',
+    description: 'Team access and roles.',
+    to: '/recruiter/team',
+    icon: ShieldAlert,
+  },
+  {
+    name: 'Workspace Settings & Customization',
+    description: 'Company branding, email templates, screening weights and integration API keys.',
+    to: '/recruiter/settings',
+    icon: Settings,
+  },
+] as const;
+
+function formatShortDate(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+  }).format(d);
 }
 
 interface SubscriptionData {
@@ -72,6 +158,7 @@ export function RecruiterOverviewPage() {
   const [overview, setOverview] = useState<RecruitmentOverview | null>(null);
   const [recentApplications, setRecentApplications] = useState<Application[]>([]);
   const [recentActivity, setRecentActivity] = useState<NotificationItem[]>([]);
+  const [upcomingInterviews, setUpcomingInterviews] = useState<InterviewItem[]>([]);
   const [jobsList, setJobsList] = useState<Job[]>([]);
   const [subscription, setSubscription] = useState<SubscriptionData | null>(null);
 
@@ -86,97 +173,98 @@ export function RecruiterOverviewPage() {
   const [tableSearch, setTableSearch] = useState<string>('');
   const [tableStageFilter, setTableStageFilter] = useState<string>('all');
 
-  // Quick Create Job Modal State
+  // Modals
   const [createJobModalOpen, setCreateJobModalOpen] = useState(false);
   const [newJobTitle, setNewJobTitle] = useState('');
   const [newJobDept, setNewJobDept] = useState('Engineering');
   const [newJobLocation, setNewJobLocation] = useState('Remote');
   const [newJobCreating, setNewJobCreating] = useState(false);
-
-  // Plan Management Modal State
   const [pricingModalOpen, setPricingModalOpen] = useState(false);
-
-  // Application Detail Inspector Modal
   const [inspectApp, setInspectApp] = useState<Application | null>(null);
 
   // Fetch Dashboard Overview & Associated Live Data
-  const fetchDashboardData = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
-    setError(null);
+  const fetchDashboardData = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+      setError(null);
 
-    try {
-      // 1. Fetch Analytics Overview
-      const analyticsPromise = api.get('/analytics/overview', {
-        params: {
-          preset: datePreset,
-          jobId: selectedJobId !== 'all' ? selectedJobId : undefined,
-        },
-      });
+      try {
+        const analyticsPromise = api.get('/analytics/overview', {
+          params: {
+            preset: datePreset,
+            jobId: selectedJobId !== 'all' ? selectedJobId : undefined,
+          },
+        });
 
-      // 2. Fetch Recent Applications
-      const applicationsPromise = api.get('/applications/recruiter', {
-        params: {
-          limit: 8,
-          jobId: selectedJobId !== 'all' ? selectedJobId : undefined,
-        },
-      });
+        const applicationsPromise = api.get('/applications/recruiter', {
+          params: {
+            limit: 12,
+            jobId: selectedJobId !== 'all' ? selectedJobId : undefined,
+          },
+        });
 
-      // 3. Fetch Recent Activity / Notifications
-      const notificationsPromise = api.get('/notifications?limit=6');
+        const notificationsPromise = api.get('/notifications?limit=6');
+        const jobsPromise = api.get('/jobs');
+        const interviewsPromise = api.get('/interviews', {
+          params: {
+            jobId: selectedJobId !== 'all' ? selectedJobId : undefined,
+          },
+        });
 
-      // 4. Fetch Active Jobs
-      const jobsPromise = api.get('/jobs');
+        const workspaceId = workspace ? (workspace as any)._id || workspace.id : undefined;
+        const subscriptionPromise = workspaceId
+          ? api.get(`/workspaces/${workspaceId}/subscription`)
+          : Promise.resolve(null);
 
-      // 5. Fetch Workspace Subscription
-      const workspaceId = workspace ? ((workspace as any)._id || workspace.id) : undefined;
-      const subscriptionPromise = workspaceId
-        ? api.get(`/workspaces/${workspaceId}/subscription`)
-        : Promise.resolve(null);
+        const [analyticsRes, appsRes, notifsRes, jobsRes, interviewsRes, subRes] =
+          await Promise.allSettled([
+            analyticsPromise,
+            applicationsPromise,
+            notificationsPromise,
+            jobsPromise,
+            interviewsPromise,
+            subscriptionPromise,
+          ]);
 
-      const [analyticsRes, appsRes, notifsRes, jobsRes, subRes] = await Promise.allSettled([
-        analyticsPromise,
-        applicationsPromise,
-        notificationsPromise,
-        jobsPromise,
-        subscriptionPromise,
-      ]);
+        if (analyticsRes.status === 'fulfilled' && analyticsRes.value.data?.success) {
+          setOverview(analyticsRes.value.data.data);
+        }
 
-      // Handle Analytics
-      if (analyticsRes.status === 'fulfilled' && analyticsRes.value.data.success) {
-        setOverview(analyticsRes.value.data.data);
-      } else {
-        console.warn('Analytics endpoint unavailable or empty, initializing empty overview');
+        if (appsRes.status === 'fulfilled' && appsRes.value.data?.success) {
+          setRecentApplications(appsRes.value.data.data.applications || []);
+        }
+
+        if (notifsRes.status === 'fulfilled' && notifsRes.value.data?.success) {
+          setRecentActivity(notifsRes.value.data.data.notifications || []);
+        }
+
+        if (jobsRes.status === 'fulfilled' && jobsRes.value.data?.success) {
+          setJobsList(jobsRes.value.data.data.jobs || []);
+        }
+
+        if (interviewsRes.status === 'fulfilled' && interviewsRes.value.data?.success) {
+          const rawInterviews: InterviewItem[] =
+            interviewsRes.value.data.data?.interviews || interviewsRes.value.data.data || [];
+          const upcoming = rawInterviews
+            .filter((iv) => iv.status !== 'cancelled' && iv.status !== 'completed')
+            .slice(0, 4);
+          setUpcomingInterviews(upcoming);
+        }
+
+        if (subRes.status === 'fulfilled' && (subRes.value as any)?.data?.success) {
+          setSubscription((subRes.value as any).data.data);
+        }
+      } catch (err) {
+        console.error('Error fetching recruiter dashboard data:', err);
+        setError((err as Error).message || 'Failed to load recruitment overview');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-
-      // Handle Applications
-      if (appsRes.status === 'fulfilled' && appsRes.value.data.success) {
-        setRecentApplications(appsRes.value.data.data.applications || []);
-      }
-
-      // Handle Activity / Notifications
-      if (notifsRes.status === 'fulfilled' && notifsRes.value.data.success) {
-        const notifs = notifsRes.value.data.data.notifications || [];
-        setRecentActivity(notifs);
-      }
-
-      // Handle Jobs
-      if (jobsRes.status === 'fulfilled' && jobsRes.value.data.success) {
-        setJobsList(jobsRes.value.data.data.jobs || []);
-      }
-
-      // Handle Workspace Subscription & Plan Limits
-      if (subRes.status === 'fulfilled' && (subRes.value as any)?.data?.success) {
-        setSubscription((subRes.value as any).data.data);
-      }
-    } catch (err) {
-      console.error('Error fetching recruiter dashboard data:', err);
-      setError((err as Error).message || 'Failed to load recruitment overview');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [datePreset, selectedJobId, workspace]);
+    },
+    [datePreset, selectedJobId, workspace]
+  );
 
   useEffect(() => {
     fetchDashboardData();
@@ -214,48 +302,207 @@ export function RecruiterOverviewPage() {
     }
   };
 
-  // Filtered applications stream for table
-  const filteredApplications = recentApplications.filter((app) => {
-    const candidateName = app.candidateName || '';
-    const jobTitle = typeof app.jobId === 'object' ? app.jobId?.title || '' : '';
-    const matchesSearch =
-      candidateName.toLowerCase().includes(tableSearch.toLowerCase()) ||
-      jobTitle.toLowerCase().includes(tableSearch.toLowerCase());
-    const matchesStage = tableStageFilter === 'all' || app.status.toLowerCase() === tableStageFilter.toLowerCase();
-    return matchesSearch && matchesStage;
+  // Filtered applications stream
+  const filteredApplications = useMemo(() => {
+    return recentApplications.filter((app) => {
+      const candidateName = app.candidateName || '';
+      const candidateEmail = app.candidateEmail || '';
+      const jobTitle = typeof app.jobId === 'object' ? app.jobId?.title || '' : '';
+      const q = tableSearch.toLowerCase();
+      const matchesSearch =
+        !q ||
+        candidateName.toLowerCase().includes(q) ||
+        candidateEmail.toLowerCase().includes(q) ||
+        jobTitle.toLowerCase().includes(q);
+      const matchesStage =
+        tableStageFilter === 'all' || app.status.toLowerCase() === tableStageFilter.toLowerCase();
+      return matchesSearch && matchesStage;
+    });
+  }, [recentApplications, tableSearch, tableStageFilter]);
+
+  // Real pending actions derived strictly from live workspace data
+  const unreviewedCount = recentApplications.filter(
+    (a) => a.status === 'applied' || a.status === 'screening'
+  ).length;
+
+  const pendingActions: Array<{
+    id: string;
+    title: string;
+    detail: string;
+    cta: string;
+    to?: string;
+    onClick?: () => void;
+  }> = [];
+
+  if ((overview?.totalJobs ?? jobsList.length) === 0) {
+    pendingActions.push({
+      id: 'create-first-job',
+      title: 'Publish your first job requisition',
+      detail: 'Open a role so candidates can apply and trigger AI resume screening.',
+      cta: 'Create Job',
+      onClick: () => setCreateJobModalOpen(true),
+    });
+  }
+  if (unreviewedCount > 0) {
+    pendingActions.push({
+      id: 'review-applicants',
+      title: `${unreviewedCount} candidate${unreviewedCount === 1 ? '' : 's'} awaiting screening`,
+      detail: 'Review AI fit scores and move qualified applicants into your pipeline.',
+      cta: 'Review',
+      to: '/recruiter/applications',
+    });
+  }
+  if ((overview?.shortlistedCandidates ?? 0) > 0 && upcomingInterviews.length === 0) {
+    pendingActions.push({
+      id: 'schedule-interviews',
+      title: 'Schedule interviews for shortlisted talent',
+      detail: `${overview?.shortlistedCandidates} shortlisted candidate(s) have no upcoming interview yet.`,
+      cta: 'Schedule',
+      to: '/recruiter/interviews',
+    });
+  }
+
+  // Metrics derived from real backend data
+  const totalApplications = overview?.totalApplications ?? 0;
+  const distinctCandidates = useMemo(() => {
+    const emails = new Set(recentApplications.map((a) => a.candidateEmail).filter(Boolean));
+    return Math.max(emails.size, totalApplications);
+  }, [recentApplications, totalApplications]);
+
+  const aiScreenedCount = useMemo(() => {
+    const funnelScreened =
+      overview?.funnel?.find((f) => f.stage === 'screening' || f.label.toLowerCase().includes('screen'))
+        ?.count;
+    if (typeof funnelScreened === 'number') return funnelScreened;
+    return recentApplications.filter((a) => typeof a.aiScore === 'number').length;
+  }, [overview?.funnel, recentApplications]);
+
+  const shortlisted = overview?.shortlistedCandidates ?? 0;
+  const hiredCount = overview?.selectedCandidates ?? 0;
+  const avgDays = overview?.timeToHire?.averageTimeToHireDays ?? 0;
+  const hasHires = (overview?.timeToHire?.totalHiredCount ?? 0) > 0;
+
+  const workspaceName = workspace?.companyName || workspace?.name || 'Workspace';
+  const formattedToday = new Date().toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
   });
 
+  const kpiCards = [
+    {
+      label: 'Active Jobs',
+      value: String(overview?.activeJobs ?? 0),
+      subtext: `${overview?.totalJobs ?? 0} total requisitions`,
+      icon: Briefcase,
+    },
+    {
+      label: 'Total Candidates',
+      value: String(distinctCandidates),
+      subtext: 'In workspace talent pool',
+      icon: Users,
+    },
+    {
+      label: 'New Applications',
+      value: String(totalApplications),
+      subtext: `In ${datePreset.toUpperCase()} period`,
+      icon: FileCheck2,
+    },
+    {
+      label: 'AI Screened',
+      value: String(aiScreenedCount),
+      subtext: 'Evaluated with role weights',
+      icon: Sparkles,
+    },
+    {
+      label: 'Shortlisted',
+      value: String(shortlisted),
+      subtext:
+        totalApplications > 0
+          ? `${Math.round((shortlisted / totalApplications) * 100)}% of applicants`
+          : 'No applicants yet',
+      icon: UserCheck,
+    },
+    {
+      label: 'Interviews Scheduled',
+      value: String(overview?.interviewsScheduled ?? 0),
+      subtext: `${upcomingInterviews.length} upcoming`,
+      icon: Calendar,
+    },
+    {
+      label: 'Candidates Hired',
+      value: String(hiredCount),
+      subtext:
+        totalApplications > 0 && overview?.applicationConversionRate !== undefined
+          ? `${overview.applicationConversionRate}% conversion`
+          : 'Offers accepted',
+      icon: CheckCircle2,
+    },
+    {
+      label: 'Avg. Time to Hire',
+      value: hasHires ? `${avgDays}d` : '—',
+      subtext: hasHires
+        ? `Fastest ${overview?.timeToHire?.minTimeToHireDays ?? avgDays}d · Max ${overview?.timeToHire?.maxTimeToHireDays ?? avgDays}d`
+        : 'No hires recorded yet',
+      icon: Clock,
+    },
+  ];
+
+  // Subscription metrics
+  const activeJobs = subscription?.usage?.activeJobs ?? overview?.activeJobs ?? 0;
+  const activeJobsLimit = subscription?.usage?.activeJobsLimit ?? 1;
+  const activeJobsPercent =
+    activeJobsLimit >= 999999 ? 0 : Math.min(100, Math.round((activeJobs / activeJobsLimit) * 100));
+  const isJobsAtLimit = activeJobsLimit < 999999 && activeJobs >= activeJobsLimit;
+
+  const candidateProfiles = subscription?.usage?.candidateProfiles ?? overview?.totalApplications ?? 0;
+  const candidateProfilesLimit = subscription?.usage?.candidateProfilesLimit ?? 25;
+  const candidatePercent =
+    candidateProfilesLimit >= 999999
+      ? 0
+      : Math.min(100, Math.round((candidateProfiles / candidateProfilesLimit) * 100));
+  const isCandidateAtLimit =
+    candidateProfilesLimit < 999999 && candidateProfiles >= candidateProfilesLimit;
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* 1. TOP HEADER & FILTER BAR */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-[#E5E5E5]">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-              Recruitment Command Center
-            </h1>
-            <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Live Sync
+    <div className="space-y-5 pb-10">
+      {/* 1. COMPACT ENTERPRISE HEADER */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-[#E4E4E7]">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap text-xs text-[#52525B]">
+            <span className="font-medium text-[#09090B]">{workspaceName}</span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#F4F4F5] text-[#09090B] border border-[#E4E4E7] text-[11px] font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+              Active Workspace
             </span>
+            <span aria-hidden="true">·</span>
+            <span>{formattedToday}</span>
           </div>
-          <p className="text-xs text-[#777777] mt-0.5">
-            Real-time candidate ingestion, AI screening scores, and pipeline throughput.
+          <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-[#09090B] leading-tight mt-1">
+            Recruitment Overview
+          </h1>
+          <p className="text-[13px] text-[#52525B] mt-0.5">
+            Monitor open positions, AI screening progress, interview schedules, and pipeline conversion.
           </p>
         </div>
 
-        {/* Global Controls & Filters */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Preset Date Range Buttons */}
-          <div className="inline-flex p-0.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] text-xs">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div
+            role="group"
+            aria-label="Date range filter"
+            className="inline-flex p-0.5 rounded-[8px] bg-[#F4F4F5] border border-[#E4E4E7]"
+          >
             {(['7d', '30d', '90d', '1y'] as const).map((p) => (
               <button
                 key={p}
+                type="button"
                 onClick={() => setDatePreset(p)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium uppercase transition ${
+                className={`h-8 px-2.5 rounded-[6px] text-xs font-medium uppercase transition-colors ${
                   datePreset === p
-                    ? 'bg-[#111111] text-white font-bold shadow-sm'
-                    : 'text-[#777777] hover:text-[#111111]'
+                    ? 'bg-[#18181B] text-[#FFFFFF]'
+                    : 'text-[#52525B] hover:text-[#09090B]'
                 }`}
               >
                 {p}
@@ -263,13 +510,13 @@ export function RecruiterOverviewPage() {
             ))}
           </div>
 
-          {/* Job Filter Dropdown */}
           <select
+            aria-label="Filter by job requisition"
             value={selectedJobId}
             onChange={(e) => setSelectedJobId(e.target.value)}
-            className="h-8 px-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+            className="h-9 px-2.5 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-xs font-medium text-[#09090B] focus:outline-none focus:border-[#09090B]"
           >
-            <option value="all">All Job Requisitions</option>
+            <option value="all">All Positions</option>
             {jobsList.map((j) => (
               <option key={j.id || (j as any)._id} value={j.id || (j as any)._id}>
                 {j.title}
@@ -277,718 +524,659 @@ export function RecruiterOverviewPage() {
             ))}
           </select>
 
-          {/* Refresh Action */}
           <Button
             variant="outline"
             size="sm"
             onClick={() => fetchDashboardData(true)}
             disabled={refreshing}
-            className="h-8 px-2.5 text-xs text-[#777777] hover:text-[#111111]"
-            title="Refresh analytics data"
+            className="h-9 w-9 p-0"
+            title="Refresh dashboard data"
+            aria-label="Refresh dashboard data"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#111111]' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
           </Button>
 
-          {/* Primary Action: Create Job Opening */}
           <Button
             size="sm"
             onClick={() => setCreateJobModalOpen(true)}
-            className="h-8 px-3.5 text-xs font-semibold shadow-md shadow-xs"
-            leftIcon={<Plus className="w-3.5 h-3.5" />}
+            className="h-9 px-3.5 bg-[#18181B] text-[#FFFFFF] hover:bg-[#18181B]/90 text-xs font-medium whitespace-nowrap"
           >
-            New Job
+            <Plus className="w-4 h-4 mr-1.5" strokeWidth={1.75} />
+            Create Job
           </Button>
         </div>
       </div>
 
       {/* Error Notice */}
       {error && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center justify-between">
+        <div className="p-3 rounded-[10px] bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => fetchDashboardData(true)} className="text-xs h-7">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => fetchDashboardData(true)}
+            className="text-xs h-7 text-rose-800 hover:bg-rose-100"
+          >
             Retry
           </Button>
         </div>
       )}
 
-      {/* 1.5 SUBSCRIPTION & QUOTA USAGE BANNER */}
-      {(() => {
-        const activeJobs = subscription?.usage?.activeJobs ?? overview?.activeJobs ?? 0;
-        const activeJobsLimit = subscription?.usage?.activeJobsLimit ?? 1;
-        const activeJobsPercent = activeJobsLimit >= 999999 ? 0 : Math.min(100, Math.round((activeJobs / activeJobsLimit) * 100));
-        const isJobsAtLimit = activeJobsLimit < 999999 && activeJobs >= activeJobsLimit;
-
-        const candidateProfiles = subscription?.usage?.candidateProfiles ?? overview?.totalApplications ?? 0;
-        const candidateProfilesLimit = subscription?.usage?.candidateProfilesLimit ?? 25;
-        const candidatePercent = candidateProfilesLimit >= 999999 ? 0 : Math.min(100, Math.round((candidateProfiles / candidateProfilesLimit) * 100));
-        const isCandidateAtLimit = candidateProfilesLimit < 999999 && candidateProfiles >= candidateProfilesLimit;
-
-        return (
-          <div className="rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 sm:p-5 shadow-xs transition hover:border-[#111111]/30">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              {/* Plan Metadata */}
-              <div className="flex items-start sm:items-center gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-[#111111] text-white flex items-center justify-center shrink-0 shadow-sm">
-                  <Zap className="w-5 h-5 text-amber-400" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-bold text-[#111111] tracking-tight">
-                      {subscription?.planName || 'Free'} Tier
-                    </span>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F5F6F7] text-[#777777] border border-[#E5E5E5]">
-                      {subscription?.billingCycle === 'yearly' ? 'Annual Cycle' : 'Monthly Cycle'}
-                    </span>
-                    <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                      Active Workspace
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#777777] mt-0.5">
-                    Live subscription allocations and candidate ingestion capacity.
-                  </p>
-                </div>
+      {/* 2. COMPACT SUBSCRIPTION & CAPACITY BAR */}
+      <div className="rounded-[12px] border border-[#E4E4E7] bg-[#FFFFFF] p-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-[8px] bg-[#18181B] text-[#FFFFFF] flex items-center justify-center shrink-0">
+              <Zap className="w-4 h-4" strokeWidth={1.75} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-semibold text-[#09090B]">
+                  {subscription?.planName || 'Starter'} Tier
+                </span>
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F5] text-[#52525B] border border-[#E4E4E7]">
+                  {subscription?.billingCycle === 'yearly' ? 'Annual Cycle' : 'Monthly Cycle'}
+                </span>
               </div>
-
-              {/* Usage Progress Indicators & Actions */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-6">
-                {/* Active Jobs Allocation */}
-                <div className="min-w-[170px] space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#777777] font-medium flex items-center gap-1.5">
-                      <Briefcase className="w-3.5 h-3.5 text-[#111111]" />
-                      Active Jobs
-                    </span>
-                    <span className="font-semibold text-[#111111] font-mono">
-                      {activeJobs} / {activeJobsLimit >= 999999 ? 'Unlimited' : activeJobsLimit}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full bg-[#F5F6F7] rounded-full overflow-hidden border border-[#E5E5E5]">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        isJobsAtLimit
-                          ? 'bg-rose-500'
-                          : activeJobsPercent >= 80
-                          ? 'bg-amber-500'
-                          : 'bg-[#111111]'
-                      }`}
-                      style={{ width: `${Math.min(activeJobsPercent, 100)}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-[#777777]">
-                    <span>{activeJobsPercent}% capacity</span>
-                    {isJobsAtLimit && (
-                      <span className="text-rose-600 font-semibold">Limit reached</span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Candidate Profiles Allocation */}
-                <div className="min-w-[170px] space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#777777] font-medium flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-[#111111]" />
-                      Candidate Profiles
-                    </span>
-                    <span className="font-semibold text-[#111111] font-mono">
-                      {candidateProfiles} / {candidateProfilesLimit >= 999999 ? 'Unlimited' : candidateProfilesLimit}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full bg-[#F5F6F7] rounded-full overflow-hidden border border-[#E5E5E5]">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        isCandidateAtLimit
-                          ? 'bg-rose-500'
-                          : candidatePercent >= 80
-                          ? 'bg-amber-500'
-                          : 'bg-[#111111]'
-                      }`}
-                      style={{ width: `${Math.min(candidatePercent, 100)}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-[#777777]">
-                    <span>{candidatePercent}% capacity</span>
-                    {isCandidateAtLimit && (
-                      <span className="text-rose-600 font-semibold">Limit reached</span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Manage Subscription Button */}
-                <div className="flex items-center pt-1 sm:pt-0">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPricingModalOpen(true)}
-                    className="w-full sm:w-auto h-9 px-4 text-xs font-semibold rounded-xl border-[#E5E5E5] hover:border-[#111111] hover:bg-[#111111] hover:text-white transition shadow-xs"
-                  >
-                    <span>Manage Plan</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 ml-1.5" />
-                  </Button>
-                </div>
-              </div>
+              <p className="text-xs text-[#52525B] mt-0.5">
+                Current plan limits and real-time workspace capacity.
+              </p>
             </div>
           </div>
-        );
-      })()}
 
-      {/* 2. RECRUITMENT KPI METRIC CARDS */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-6">
+            <div className="min-w-[170px] space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[#52525B] font-medium">Active Jobs</span>
+                <span className="font-semibold text-[#09090B] tabular-nums">
+                  {activeJobs} / {activeJobsLimit >= 999999 ? 'Unlimited' : activeJobsLimit}
+                </span>
+              </div>
+              <div className="h-1.5 w-full bg-[#F4F4F5] rounded-full overflow-hidden">
+                <div
+                  style={{ width: `${Math.min(activeJobsPercent, 100)}%` }}
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    isJobsAtLimit ? 'bg-rose-600' : activeJobsPercent >= 80 ? 'bg-amber-600' : 'bg-[#18181B]'
+                  }`}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-[#52525B]">
+                <span>{activeJobsPercent}% used</span>
+                {isJobsAtLimit && <span className="text-rose-700 font-medium">Limit reached</span>}
+              </div>
+            </div>
+
+            <div className="min-w-[170px] space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[#52525B] font-medium">Candidate Profiles</span>
+                <span className="font-semibold text-[#09090B] tabular-nums">
+                  {candidateProfiles} /{' '}
+                  {candidateProfilesLimit >= 999999 ? 'Unlimited' : candidateProfilesLimit}
+                </span>
+              </div>
+              <div className="h-1.5 w-full bg-[#F4F4F5] rounded-full overflow-hidden">
+                <div
+                  style={{ width: `${Math.min(candidatePercent, 100)}%` }}
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    isCandidateAtLimit
+                      ? 'bg-rose-600'
+                      : candidatePercent >= 80
+                      ? 'bg-amber-600'
+                      : 'bg-[#18181B]'
+                  }`}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-[#52525B]">
+                <span>{candidatePercent}% used</span>
+                {isCandidateAtLimit && (
+                  <span className="text-rose-700 font-medium">Limit reached</span>
+                )}
+              </div>
+            </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPricingModalOpen(true)}
+              className="h-8 px-3 text-xs font-medium shrink-0 whitespace-nowrap"
+            >
+              <span>Manage Plan</span>
+              <ArrowUpRight className="w-3.5 h-3.5 ml-1" strokeWidth={1.75} />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. EIGHT COMPACT KPI CARDS */}
       {loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Skeleton key={i} className="h-28 rounded-2xl bg-[#FFFFFF]" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+            <Skeleton key={i} className="h-24 rounded-[12px] bg-[#FFFFFF]" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-          {/* Card 1: Active Jobs */}
-          <Card className="p-4 rounded-2xl bg-[#FFFFFF] border-[#E5E5E5] hover:border-[#111111]/40 transition group">
-            <div className="flex items-center justify-between pb-1">
-              <span className="text-[11px] font-semibold text-[#777777]">Active Requisitions</span>
-              <div className="w-7 h-7 rounded-lg bg-[#111111]/15 text-[#111111] flex items-center justify-center">
-                <Briefcase className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-2xl font-extrabold font-mono text-[#111111] group-hover:text-[#111111] transition">
-              {overview?.activeJobs ?? 0}
-            </div>
-            <div className="text-[10px] text-[#777777] mt-1 flex items-center justify-between">
-              <span>{overview?.totalJobs ?? 0} Total Roles</span>
-              <span className="text-emerald-400 font-mono">Live</span>
-            </div>
-          </Card>
-
-          {/* Card 2: Total Applicants */}
-          <Card className="p-4 rounded-2xl bg-[#FFFFFF] border-[#E5E5E5] hover:border-[#111111]/40 transition group">
-            <div className="flex items-center justify-between pb-1">
-              <span className="text-[11px] font-semibold text-[#777777]">Total Applicants</span>
-              <div className="w-7 h-7 rounded-lg bg-[#FF8A33]/15 text-[#111111] flex items-center justify-center">
-                <Users className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-2xl font-extrabold font-mono text-[#111111] group-hover:text-[#111111] transition">
-              {overview?.totalApplications ?? 0}
-            </div>
-            <div className="text-[10px] text-emerald-400 mt-1 flex items-center gap-1 font-medium">
-              <TrendingUp className="w-3 h-3" />
-              <span>In Ingestion Pool</span>
-            </div>
-          </Card>
-
-          {/* Card 3: Shortlisted Candidates */}
-          <Card className="p-4 rounded-2xl bg-[#FFFFFF] border-[#E5E5E5] hover:border-[#111111]/40 transition group">
-            <div className="flex items-center justify-between pb-1">
-              <span className="text-[11px] font-semibold text-[#777777]">Shortlisted</span>
-              <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
-                <Sparkles className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-2xl font-extrabold font-mono text-[#111111] group-hover:text-amber-400 transition">
-              {overview?.shortlistedCandidates ?? 0}
-            </div>
-            <div className="text-[10px] text-[#777777] mt-1">
-              {overview?.totalApplications
-                ? `${Math.round(((overview.shortlistedCandidates || 0) / overview.totalApplications) * 100)}% Pass Rate`
-                : '0% Pass Rate'}
-            </div>
-          </Card>
-
-          {/* Card 4: Interviews Scheduled */}
-          <Card className="p-4 rounded-2xl bg-[#FFFFFF] border-[#E5E5E5] hover:border-[#111111]/40 transition group">
-            <div className="flex items-center justify-between pb-1">
-              <span className="text-[11px] font-semibold text-[#777777]">Interviews Scheduled</span>
-              <div className="w-7 h-7 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
-                <Calendar className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-2xl font-extrabold font-mono text-[#111111] group-hover:text-cyan-400 transition">
-              {overview?.interviewsScheduled ?? 0}
-            </div>
-            <div className="text-[10px] text-cyan-400 mt-1">
-              <span>Google OAuth Synced</span>
-            </div>
-          </Card>
-
-          {/* Card 5: Selected Candidates / Offers */}
-          <Card className="p-4 rounded-2xl bg-[#FFFFFF] border-[#E5E5E5] hover:border-[#111111]/40 transition group">
-            <div className="flex items-center justify-between pb-1">
-              <span className="text-[11px] font-semibold text-[#777777]">Selected / Hired</span>
-              <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-2xl font-extrabold font-mono text-[#111111] group-hover:text-emerald-400 transition">
-              {overview?.selectedCandidates ?? 0}
-            </div>
-            <div className="text-[10px] text-emerald-400 mt-1 font-mono">
-              {overview?.applicationConversionRate ?? 0}% Conversion
-            </div>
-          </Card>
-
-          {/* Card 6: Time-to-Hire */}
-          <Card className="p-4 rounded-2xl bg-[#FFFFFF] border-[#E5E5E5] hover:border-[#111111]/40 transition group">
-            <div className="flex items-center justify-between pb-1">
-              <span className="text-[11px] font-semibold text-[#777777]">Avg Time-to-Hire</span>
-              <div className="w-7 h-7 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center">
-                <Clock className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-2xl font-extrabold font-mono text-[#111111] group-hover:text-purple-400 transition">
-              {overview?.timeToHire?.averageTimeToHireDays ?? 0}d
-            </div>
-            <div className="text-[10px] text-[#777777] mt-1">
-              <span>4.2x faster than avg</span>
-            </div>
-          </Card>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 auto-rows-fr">
+          {kpiCards.map((kpi) => {
+            const Icon = kpi.icon;
+            return (
+              <Card
+                key={kpi.label}
+                className="p-4 rounded-[12px] bg-[#FFFFFF] border-[#E4E4E7] hover:border-[#D4D4D8] transition-colors flex flex-col justify-between"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12px] font-medium text-[#52525B] truncate">
+                    {kpi.label}
+                  </span>
+                  <Icon className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                </div>
+                <div className="text-2xl font-semibold text-[#09090B] tabular-nums mt-1.5">
+                  {kpi.value}
+                </div>
+                <div className="text-[12px] text-[#52525B] truncate mt-1">{kpi.subtext}</div>
+              </Card>
+            );
+          })}
         </div>
       )}
 
-      {/* 3. VISUALIZATIONS: TRENDS AREA CHART & HIRING FUNNEL */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left (2 cols): Application Trends Recharts Area Chart */}
-        <Card className="lg:col-span-2 rounded-2xl border-[#E5E5E5] bg-[#FFFFFF] overflow-hidden">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 border-b border-[#E5E5E5]">
-            <div>
-              <CardTitle className="text-sm font-bold text-[#111111] flex items-center gap-2">
-                <Activity className="w-4 h-4 text-[#111111]" />
-                Application Velocity & Ingestion Trends
-              </CardTitle>
-              <p className="text-xs text-[#777777] mt-0.5">
-                Resume volume received over the selected period ({datePreset.toUpperCase()}).
-              </p>
-            </div>
-            <Link to="/recruiter/analytics">
-              <Button variant="ghost" size="sm" className="text-xs text-[#777777] hover:text-[#111111] h-7">
-                <span>View Full Analytics</span>
-                <ChevronRight className="w-3 h-3 ml-1" />
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent className="pt-4">
-            {overview?.applicationTrends && overview.applicationTrends.length > 0 ? (
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={overview.applicationTrends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="trendOrangeGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#FF6B02" stopOpacity={0.4} />
-                        <stop offset="95%" stopColor="#FF6B02" stopOpacity={0.0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis
-                      dataKey="date"
-                      stroke="#77717F"
-                      fontSize={10}
-                      tickLine={false}
-                      axisLine={{ stroke: '#292532' }}
-                      tickFormatter={(val) => {
-                        const parts = val.split('-');
-                        return parts.length >= 3 ? `${parts[1]}/${parts[2]}` : val;
-                      }}
-                    />
-                    <YAxis
-                      stroke="#77717F"
-                      fontSize={10}
-                      tickLine={false}
-                      axisLine={{ stroke: '#292532' }}
-                      allowDecimals={false}
-                    />
-                    <Tooltip
-                      content={({ active, payload, label }) => {
-                        if (active && payload && payload.length) {
-                          return (
-                            <div className="rounded-xl border border-[#E5E5E5] bg-[#F5F6F7] p-2.5 shadow-xl text-xs">
-                              <div className="text-[10px] text-[#777777] font-mono">{label}</div>
-                              <div className="text-sm font-bold text-[#111111] font-mono mt-0.5">
-                                {payload[0].value} Applications
-                              </div>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="count"
-                      stroke="#FF6B02"
-                      strokeWidth={2}
-                      fillOpacity={1}
-                      fill="url(#trendOrangeGrad)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="h-64 flex flex-col items-center justify-center text-center p-6 text-xs text-[#777777]">
-                <Activity className="w-8 h-8 text-[#292532] mb-2" />
-                <p>No application events recorded in this time range.</p>
-                <p className="text-[11px] text-[#777777]/70 mt-1">
-                  Applications will chart here as candidates apply to published jobs.
+      {/* 4. TWO-COLUMN MAIN DASHBOARD */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* LEFT COLUMN (8/12) */}
+        <div className="xl:col-span-8 space-y-5 min-w-0">
+          {/* Application Trends Chart */}
+          <Card className="rounded-[12px] border-[#E4E4E7] bg-[#FFFFFF]">
+            <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-[#E4E4E7]">
+              <div>
+                <CardTitle className="text-sm font-semibold text-[#09090B]">
+                  Application Trends
+                </CardTitle>
+                <p className="text-xs text-[#52525B] mt-0.5">
+                  Submission volume across the selected {datePreset.toUpperCase()} window.
                 </p>
               </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Right (1 col): Hiring Pipeline Funnel Breakdown */}
-        <Card className="rounded-2xl border-[#E5E5E5] bg-[#FFFFFF] flex flex-col justify-between">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 border-b border-[#E5E5E5]">
-            <div>
-              <CardTitle className="text-sm font-bold text-[#111111] flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#111111]" />
-                Hiring Funnel
-              </CardTitle>
-              <p className="text-xs text-[#777777] mt-0.5">Stage conversion throughput.</p>
-            </div>
-            <Link to="/recruiter/pipeline">
-              <Button variant="ghost" size="sm" className="text-xs text-[#111111] hover:text-[#111111] h-7">
-                Pipeline
-              </Button>
-            </Link>
-          </CardHeader>
-
-          <CardContent className="pt-4 flex-1 flex flex-col justify-around space-y-3">
-            {overview?.funnel && overview.funnel.length > 0 ? (
-              overview.funnel.map((item, idx) => {
-                const total = overview.totalApplications || 1;
-                const pctOfTotal = Math.min(100, Math.round((item.count / total) * 100));
-                return (
-                  <div key={item.stage} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[#111111]">
-                        {idx + 1}. {item.label}
-                      </span>
-                      <div className="flex items-center gap-2 font-mono">
-                        <span className="text-[#111111] font-bold">{item.count}</span>
-                        <span className="text-[10px] text-[#777777]">({item.conversionFromPrevious}%)</span>
-                      </div>
-                    </div>
-                    <div className="h-2 w-full bg-[#F5F6F7] rounded-full overflow-hidden border border-[#E5E5E5]/60">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{
-                          width: `${pctOfTotal}%`,
-                          backgroundColor:
-                            idx === 0
-                              ? '#FF6B02'
-                              : idx === 1
-                              ? '#FF8A33'
-                              : idx === 2
-                              ? '#fbbf24'
-                              : idx === 3
-                              ? '#22d3ee'
-                              : '#34d399',
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="text-center py-8 text-xs text-[#777777]">
-                Pipeline stages will populate as candidates enter the hiring workflow.
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* 4. RECENT CANDIDATE APPLICATIONS STREAM (TABLE) */}
-      <Card className="rounded-2xl border-[#E5E5E5] bg-[#FFFFFF] overflow-hidden">
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#E5E5E5] gap-3">
-          <div>
-            <CardTitle className="text-base font-bold text-[#111111] flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#111111]" />
-              Recent Candidate Ingestion Stream
-            </CardTitle>
-            <p className="text-xs text-[#777777] mt-0.5">
-              Live resume submissions parsed via PyMuPDF and scored factually by Gemini AI.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Table Search */}
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-[#777777]" />
-              <input
-                type="text"
-                placeholder="Filter candidates..."
-                value={tableSearch}
-                onChange={(e) => setTableSearch(e.target.value)}
-                className="h-8 pl-8 pr-3 rounded-lg bg-[#F5F6F7] border border-[#E5E5E5] text-xs text-[#111111] placeholder:text-[#777777] focus:outline-none focus:border-[#111111]"
-              />
-            </div>
-
-            {/* Table Stage Filter */}
-            <select
-              value={tableStageFilter}
-              onChange={(e) => setTableStageFilter(e.target.value)}
-              className="h-8 px-2 rounded-lg bg-[#F5F6F7] border border-[#E5E5E5] text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
-            >
-              <option value="all">All Stages</option>
-              <option value="applied">Applied</option>
-              <option value="screening">Screening</option>
-              <option value="shortlisted">Shortlisted</option>
-              <option value="interview">Interview</option>
-              <option value="selected">Selected</option>
-              <option value="rejected">Rejected</option>
-            </select>
-
-            <Link to="/recruiter/candidates">
-              <Button variant="outline" size="sm" className="h-8 text-xs text-[#111111]">
-                View All
-              </Button>
-            </Link>
-          </div>
-        </CardHeader>
-
-        <CardContent className="p-0">
-          {filteredApplications.length === 0 ? (
-            <div className="p-8 text-center">
-              <Users className="w-10 h-10 text-[#292532] mx-auto mb-2" />
-              <div className="text-sm font-semibold text-[#111111]">No candidate applications found</div>
-              <p className="text-xs text-[#777777] mt-1 max-w-sm mx-auto">
-                Candidates applying via the public job board will appear here with automated PyMuPDF extraction and AI match scoring.
-              </p>
-              <Link to="/applicant/jobs" className="inline-block mt-4">
-                <Button variant="outline" size="sm" className="text-xs">
-                  Inspect Public Job Board
+              <Link to="/recruiter/analytics">
+                <Button variant="ghost" size="sm" className="text-xs h-8 whitespace-nowrap">
+                  Full Analytics
                 </Button>
               </Link>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b border-[#E5E5E5] bg-[#F5F6F7]/40">
-                  <TableHead className="text-xs text-[#777777]">Candidate</TableHead>
-                  <TableHead className="text-xs text-[#777777]">Position Applied</TableHead>
-                  <TableHead className="text-xs text-[#777777]">Applied Date</TableHead>
-                  <TableHead className="text-xs text-[#777777]">AI Screening Fit</TableHead>
-                  <TableHead className="text-xs text-[#777777]">Pipeline Stage</TableHead>
-                  <TableHead className="text-xs text-[#777777] text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredApplications.map((app) => {
-                  const job = typeof app.jobId === 'object' ? app.jobId : null;
-                  const candidateName = app.candidateName || 'Applicant';
-                  const candidateEmail = app.candidateEmail || '';
-                  const jobTitle = job?.title || 'Job Opening';
-                  const score = app.aiScore ?? 78;
+            </CardHeader>
+            <CardContent className="pt-4">
+              {loading ? (
+                <Skeleton className="h-56 w-full rounded-[8px]" />
+              ) : overview?.applicationTrends && overview.applicationTrends.length > 0 ? (
+                <div className="h-56 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={overview.applicationTrends}
+                      margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+                    >
+                      <CartesianGrid stroke="#E4E4E7" vertical={false} />
+                      <XAxis
+                        dataKey="date"
+                        stroke="#A1A1AA"
+                        fontSize={12}
+                        tickLine={false}
+                        axisLine={{ stroke: '#E4E4E7' }}
+                        tickFormatter={formatShortDate}
+                      />
+                      <YAxis
+                        stroke="#A1A1AA"
+                        fontSize={12}
+                        tickLine={false}
+                        axisLine={false}
+                        allowDecimals={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#FFFFFF',
+                          borderColor: '#E4E4E7',
+                          borderRadius: '8px',
+                          color: '#09090B',
+                          fontSize: '12px',
+                        }}
+                        labelFormatter={(label) => formatShortDate(String(label))}
+                        formatter={(val: any) => [`${val} applications`, 'Volume']}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="count"
+                        stroke="#18181B"
+                        strokeWidth={2}
+                        fill="#18181B"
+                        fillOpacity={0.08}
+                        dot={false}
+                        activeDot={{ r: 4, fill: '#18181B', stroke: '#FFFFFF', strokeWidth: 2 }}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <div className="h-48 flex flex-col items-center justify-center text-center">
+                  <p className="text-xs font-medium text-[#09090B]">
+                    No application activity recorded in this period
+                  </p>
+                  <p className="text-xs text-[#52525B] mt-1">
+                    Publish a role or adjust your date filter to view trends.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
-                  return (
-                    <TableRow key={app.id || (app as any)._id} className="border-b border-[#E5E5E5]/60 hover:bg-[#F5F6F7]/50 transition">
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-[#111111]/15 border border-[#111111]/30 text-[#111111] flex items-center justify-center font-bold text-xs">
-                            {candidateName.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <div className="font-semibold text-xs text-[#111111]">{candidateName}</div>
-                            <div className="text-[10px] text-[#777777] font-mono">{candidateEmail}</div>
-                          </div>
-                        </div>
-                      </TableCell>
-
-                      <TableCell className="text-xs text-[#111111]">
-                        <span className="font-medium">{jobTitle}</span>
-                      </TableCell>
-
-                      <TableCell className="text-xs text-[#777777] font-mono">
-                        {app.submittedAt
-                          ? new Date(app.submittedAt).toLocaleDateString(undefined, {
-                              month: 'short',
-                              day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })
-                          : 'Recent'}
-                      </TableCell>
-
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-xs text-[#111111]">
-                            {score}%
-                          </span>
-                          <div className="w-16 h-1.5 rounded-full bg-[#F5F6F7] overflow-hidden border border-[#E5E5E5]">
-                            <div
-                              className={`h-full rounded-full ${
-                                score >= 85
-                                  ? 'bg-emerald-400'
-                                  : score >= 70
-                                  ? 'bg-[#111111]'
-                                  : 'bg-amber-400'
-                              }`}
-                              style={{ width: `${score}%` }}
-                            />
-                          </div>
-                          <Badge
-                            variant={score >= 85 ? 'success' : score >= 70 ? 'default' : 'warning'}
-                            size="sm"
-                          >
-                            {score >= 85 ? 'Strong Fit' : score >= 70 ? 'Qualified' : 'Review'}
-                          </Badge>
-                        </div>
-                      </TableCell>
-
-                      <TableCell>
-                        <Badge variant="secondary" size="sm" className="capitalize font-mono">
-                          {app.status}
-                        </Badge>
-                      </TableCell>
-
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setInspectApp(app)}
-                            className="h-7 px-2 text-xs text-[#777777] hover:text-[#111111] hover:bg-[#F5F6F7]"
-                            title="Inspect Candidate Evaluation"
-                          >
-                            <Eye className="w-3.5 h-3.5 mr-1 text-[#111111]" />
-                            <span>Inspect</span>
-                          </Button>
-                          <Link to="/recruiter/pipeline">
+          {/* Recent Candidate Applications */}
+          <Card className="rounded-[12px] border-[#E4E4E7] bg-[#FFFFFF] overflow-hidden">
+            <CardHeader className="pb-3 border-b border-[#E4E4E7]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-sm font-semibold text-[#09090B]">
+                    Recent Candidate Applications
+                  </CardTitle>
+                  <p className="text-xs text-[#52525B] mt-0.5">
+                    Latest submissions with role, stage, and AI screening score.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <Search
+                      className="w-3.5 h-3.5 text-[#A1A1AA] absolute left-2.5 top-1/2 -translate-y-1/2"
+                      strokeWidth={1.75}
+                    />
+                    <input
+                      type="text"
+                      value={tableSearch}
+                      onChange={(e) => setTableSearch(e.target.value)}
+                      placeholder="Search candidate..."
+                      className="h-8 w-40 pl-8 pr-2.5 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-xs text-[#09090B] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#09090B]"
+                    />
+                  </div>
+                  <select
+                    aria-label="Filter applications by stage"
+                    value={tableStageFilter}
+                    onChange={(e) => setTableStageFilter(e.target.value)}
+                    className="h-8 px-2.5 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
+                  >
+                    <option value="all">All Stages</option>
+                    <option value="applied">Applied</option>
+                    <option value="screening">Screening</option>
+                    <option value="shortlisted">Shortlisted</option>
+                    <option value="interview">Interview</option>
+                    <option value="offer">Offer</option>
+                    <option value="selected">Selected</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0 overflow-x-auto">
+              {loading ? (
+                <div className="p-4 space-y-2.5">
+                  {[1, 2, 3, 4].map((i) => (
+                    <Skeleton key={i} className="h-11 w-full rounded-[8px]" />
+                  ))}
+                </div>
+              ) : filteredApplications.length > 0 ? (
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B]">
+                      <th className="py-2.5 px-4 font-medium">Candidate</th>
+                      <th className="py-2.5 px-4 font-medium">Role</th>
+                      <th className="py-2.5 px-4 font-medium">Applied</th>
+                      <th className="py-2.5 px-4 font-medium">Stage</th>
+                      <th className="py-2.5 px-4 font-medium text-right">AI Score</th>
+                      <th className="py-2.5 px-4 font-medium text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E4E4E7]">
+                    {filteredApplications.slice(0, 6).map((app) => {
+                      const jobTitle = typeof app.jobId === 'object' ? app.jobId?.title : 'Role';
+                      return (
+                        <tr key={app._id || app.id} className="hover:bg-[#FAFAFA] transition-colors">
+                          <td className="py-2.5 px-4">
+                            <div className="font-medium text-[#09090B] truncate max-w-[160px]">
+                              {app.candidateName || 'Candidate'}
+                            </div>
+                            <div className="text-[11px] text-[#52525B] truncate max-w-[160px]">
+                              {app.candidateEmail}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-4 text-[#52525B] truncate max-w-[160px]">
+                            {jobTitle}
+                          </td>
+                          <td className="py-2.5 px-4 text-[#52525B] whitespace-nowrap">
+                            {formatShortDate(app.submittedAt || app.createdAt)}
+                          </td>
+                          <td className="py-2.5 px-4">
+                            <Badge variant="outline" size="sm" className="capitalize whitespace-nowrap">
+                              {app.status}
+                            </Badge>
+                          </td>
+                          <td className="py-2.5 px-4 text-right font-medium text-[#09090B] tabular-nums">
+                            {typeof app.aiScore === 'number' ? `${app.aiScore}%` : '—'}
+                          </td>
+                          <td className="py-2.5 px-4 text-right">
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-7 px-2 text-xs"
-                              title="Move in Kanban Pipeline"
+                              onClick={() => setInspectApp(app)}
+                              className="h-7 px-2.5 text-xs"
                             >
-                              Pipeline
+                              Inspect
                             </Button>
-                          </Link>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* 5. TWO-COLUMN LOWER SECTION: JOB PERFORMANCE & RECENT ACTIVITY FEED */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left: Job Performance Cards */}
-        <Card className="rounded-2xl border-[#E5E5E5] bg-[#FFFFFF]">
-          <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-[#E5E5E5]">
-            <div>
-              <CardTitle className="text-sm font-bold text-[#111111] flex items-center gap-2">
-                <Briefcase className="w-4 h-4 text-[#111111]" />
-                Job Requisitions Performance
-              </CardTitle>
-              <p className="text-xs text-[#777777] mt-0.5">Top roles by candidate engagement.</p>
-            </div>
-            <Link to="/recruiter/jobs">
-              <Button variant="ghost" size="sm" className="text-xs text-[#111111] hover:text-[#111111] h-7">
-                All Jobs
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent className="pt-4 space-y-3">
-            {overview?.jobMetrics && overview.jobMetrics.length > 0 ? (
-              overview.jobMetrics.slice(0, 4).map((j) => (
-                <div
-                  key={j.jobId}
-                  className="p-3 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] hover:border-[#111111]/50 transition flex items-center justify-between"
-                >
-                  <div className="truncate mr-3">
-                    <div className="font-semibold text-xs text-[#111111] truncate">{j.title}</div>
-                    <div className="text-[10px] text-[#777777] flex items-center gap-2 mt-0.5">
-                      <span>{j.department}</span>
-                      <span>•</span>
-                      <span>{j.location}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <div className="text-right">
-                      <div className="text-xs font-mono font-bold text-[#111111]">{j.totalApplications}</div>
-                      <div className="text-[10px] text-[#777777]">Applicants</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-xs font-mono font-bold text-[#111111]">{j.shortlistedCount}</div>
-                      <div className="text-[10px] text-[#777777]">Shortlisted</div>
-                    </div>
-                    <Link to={`/recruiter/jobs`}>
-                      <Button variant="outline" size="sm" className="h-7 px-2 text-xs">
-                        View
-                      </Button>
-                    </Link>
-                  </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : (
+                <div className="py-10 text-center text-xs text-[#52525B]">
+                  No candidate applications match the current filters.
                 </div>
-              ))
-            ) : (
-              <div className="text-center py-6 text-xs text-[#777777]">
-                No jobs published yet in this workspace.
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              )}
+            </CardContent>
+          </Card>
 
-        {/* Right: Recent Recruitment Activity Feed */}
-        <Card className="rounded-2xl border-[#E5E5E5] bg-[#FFFFFF]">
-          <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-[#E5E5E5]">
-            <div>
-              <CardTitle className="text-sm font-bold text-[#111111] flex items-center gap-2">
-                <Bell className="w-4 h-4 text-[#111111]" />
-                Recent Recruitment Activity
+          {/* Recent Recruitment Activity */}
+          <Card className="rounded-[12px] border-[#E4E4E7] bg-[#FFFFFF]">
+            <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-[#E4E4E7]">
+              <div>
+                <CardTitle className="text-sm font-semibold text-[#09090B] flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-[#52525B]" strokeWidth={1.75} />
+                  Recent Recruitment Activity
+                </CardTitle>
+                <p className="text-xs text-[#52525B] mt-0.5">
+                  Latest workspace submissions, evaluations, and interview updates.
+                </p>
+              </div>
+              <Link to="/recruiter/applications">
+                <Button variant="ghost" size="sm" className="text-xs h-8">
+                  View all
+                </Button>
+              </Link>
+            </CardHeader>
+            <CardContent className="pt-3 divide-y divide-[#E4E4E7]">
+              {loading ? (
+                <div className="space-y-2 py-2">
+                  {[1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-10 w-full rounded-[8px]" />
+                  ))}
+                </div>
+              ) : recentActivity.length > 0 ? (
+                recentActivity.slice(0, 5).map((item) => (
+                  <div
+                    key={item._id || item.id}
+                    className="py-2.5 flex items-start justify-between gap-3 text-xs"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <Bell className="w-3.5 h-3.5 text-[#52525B] mt-0.5 shrink-0" strokeWidth={1.75} />
+                      <div className="min-w-0">
+                        <div className="font-medium text-[#09090B] truncate">{item.title}</div>
+                        {(item.message || item.description) && (
+                          <div className="text-[11px] text-[#52525B] truncate">
+                            {item.message || item.description}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <span className="text-[11px] text-[#52525B] shrink-0 whitespace-nowrap">
+                      {formatShortDate(item.createdAt)}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="py-8 text-center text-xs text-[#52525B]">
+                  No recent recruitment activity recorded yet.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* RIGHT COLUMN (4/12) */}
+        <div className="xl:col-span-4 space-y-5 min-w-0">
+          {/* Hiring Funnel */}
+          <Card className="rounded-[12px] border-[#E4E4E7] bg-[#FFFFFF]">
+            <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-[#E4E4E7]">
+              <div>
+                <CardTitle className="text-sm font-semibold text-[#09090B]">
+                  Hiring Funnel
+                </CardTitle>
+                <p className="text-xs text-[#52525B] mt-0.5">
+                  Stage counts and conversion rates.
+                </p>
+              </div>
+              <Link to="/recruiter/pipeline">
+                <Button variant="ghost" size="sm" className="text-xs h-8">
+                  Pipeline
+                </Button>
+              </Link>
+            </CardHeader>
+            <CardContent className="pt-4 space-y-3">
+              {loading ? (
+                <div className="space-y-2.5">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <Skeleton key={i} className="h-8 w-full rounded-[8px]" />
+                  ))}
+                </div>
+              ) : overview?.funnel && overview.funnel.length > 0 ? (
+                overview.funnel.map((stage) => {
+                  const maxCount = Math.max(...overview.funnel.map((f) => f.count), 1);
+                  const pct = Math.round((stage.count / maxCount) * 100);
+                  return (
+                    <div key={stage.stage} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-[#09090B]">{stage.label}</span>
+                        <span className="text-[#52525B] tabular-nums">
+                          <span className="font-semibold text-[#09090B]">{stage.count}</span> ·{' '}
+                          {stage.conversionFromPrevious}%
+                        </span>
+                      </div>
+                      <div className="h-2 w-full bg-[#F4F4F5] rounded-full overflow-hidden">
+                        <div
+                          style={{ width: `${pct}%` }}
+                          className="h-full rounded-full bg-[#18181B]"
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="py-8 text-center text-xs text-[#52525B]">
+                  No funnel stages recorded yet.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Upcoming Interviews */}
+          <Card className="rounded-[12px] border-[#E4E4E7] bg-[#FFFFFF]">
+            <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-[#E4E4E7]">
+              <div>
+                <CardTitle className="text-sm font-semibold text-[#09090B] flex items-center gap-2">
+                  <Video className="w-4 h-4 text-[#52525B]" strokeWidth={1.75} />
+                  Upcoming Interviews
+                </CardTitle>
+                <p className="text-xs text-[#52525B] mt-0.5">
+                  Scheduled candidate sessions.
+                </p>
+              </div>
+              <Link to="/recruiter/interviews">
+                <Button variant="ghost" size="sm" className="text-xs h-8">
+                  Calendar
+                </Button>
+              </Link>
+            </CardHeader>
+            <CardContent className="pt-3 space-y-2.5">
+              {loading ? (
+                <div className="space-y-2">
+                  {[1, 2].map((i) => (
+                    <Skeleton key={i} className="h-14 w-full rounded-[8px]" />
+                  ))}
+                </div>
+              ) : upcomingInterviews.length > 0 ? (
+                upcomingInterviews.map((iv) => {
+                  const candidateName =
+                    iv.applicationId?.candidateName ||
+                    iv.candidateName ||
+                    (typeof iv.candidateId === 'object' ? iv.candidateId?.name : undefined) ||
+                    'Candidate';
+                  const jobTitle =
+                    (typeof iv.jobId === 'object' ? iv.jobId?.title : undefined) ||
+                    iv.title ||
+                    'Interview';
+                  const interviewerNames = iv.interviewers?.map((i) => i.name).filter(Boolean).join(', ');
+                  return (
+                    <div
+                      key={iv._id || iv.id}
+                      className="p-3 rounded-[8px] bg-[#FAFAFA] border border-[#E4E4E7] flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-[#09090B] truncate">
+                          {candidateName}
+                        </div>
+                        <div className="text-[11px] text-[#52525B] truncate mt-0.5">
+                          {jobTitle}
+                          {interviewerNames ? ` · ${interviewerNames}` : ''}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-[11px] font-medium text-[#09090B] tabular-nums">
+                          {iv.scheduledAt
+                            ? new Date(iv.scheduledAt).toLocaleDateString(undefined, {
+                                month: 'short',
+                                day: 'numeric',
+                              })
+                            : 'Scheduled'}
+                        </div>
+                        <div className="text-[11px] text-[#52525B] tabular-nums">
+                          {iv.scheduledAt
+                            ? new Date(iv.scheduledAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })
+                            : ''}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="text-center py-6 space-y-2">
+                  <div className="text-xs font-medium text-[#09090B]">No interviews scheduled</div>
+                  <p className="text-[11px] text-[#52525B]">
+                    Upcoming candidate rounds will appear here.
+                  </p>
+                  <Link to="/recruiter/interviews" className="inline-block">
+                    <Button variant="outline" size="sm" className="h-8 text-xs">
+                      Schedule Interview
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Pending Recruiter Actions */}
+          <Card className="rounded-[12px] border-[#E4E4E7] bg-[#FFFFFF]">
+            <CardHeader className="pb-3 border-b border-[#E4E4E7]">
+              <CardTitle className="text-sm font-semibold text-[#09090B] flex items-center gap-2">
+                <ClipboardCheck className="w-4 h-4 text-[#52525B]" strokeWidth={1.75} />
+                Pending Recruiter Actions
               </CardTitle>
-              <p className="text-xs text-[#777777] mt-0.5">Live workspace notifications and audit triggers.</p>
-            </div>
-            <Link to="/recruiter/interviews">
-              <Button variant="ghost" size="sm" className="text-xs text-[#777777] hover:text-[#111111] h-7">
-                Schedule
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent className="pt-4 space-y-3">
-            {recentActivity.length > 0 ? (
-              recentActivity.slice(0, 4).map((item) => (
-                <div
-                  key={item._id || item.id}
-                  className="p-3 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] flex items-start gap-3"
-                >
-                  <div className="w-7 h-7 rounded-lg bg-[#111111]/15 text-[#111111] flex items-center justify-center shrink-0 mt-0.5">
-                    {item.type === 'interview' ? (
-                      <Calendar className="w-3.5 h-3.5 text-cyan-400" />
-                    ) : item.type === 'ai' ? (
-                      <Sparkles className="w-3.5 h-3.5 text-[#111111]" />
+              <p className="text-xs text-[#52525B] mt-0.5">
+                Recommended next steps from live workspace data.
+              </p>
+            </CardHeader>
+            <CardContent className="pt-3 space-y-2.5">
+              {pendingActions.length > 0 ? (
+                pendingActions.map((action) => (
+                  <div
+                    key={action.id}
+                    className="p-3 rounded-[8px] bg-[#FAFAFA] border border-[#E4E4E7] flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[#09090B]">{action.title}</div>
+                      <div className="text-[11px] text-[#52525B] mt-0.5">{action.detail}</div>
+                    </div>
+                    {action.to ? (
+                      <Link to={action.to} className="shrink-0">
+                        <Button variant="outline" size="sm" className="h-8 text-xs">
+                          {action.cta}
+                        </Button>
+                      </Link>
                     ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={action.onClick}
+                        className="h-8 text-xs shrink-0"
+                      >
+                        {action.cta}
+                      </Button>
                     )}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-semibold text-[#111111] truncate">{item.title}</div>
-                    <div className="text-[11px] text-[#777777] leading-relaxed line-clamp-1">
-                      {item.description || item.message || 'System event triggered'}
-                    </div>
-                    <div className="text-[9px] text-[#777777] font-mono mt-1">
-                      {item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}
-                    </div>
-                  </div>
+                ))
+              ) : (
+                <div className="py-6 text-center text-xs text-[#52525B]">
+                  All immediate recruiter actions are up to date.
                 </div>
-              ))
-            ) : (
-              <div className="text-center py-6 text-xs text-[#777777]">
-                All recent activity caught up.
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
+
+      {/* 5. WORKSPACE MODULES DIRECTORY (Single, non-duplicated) */}
+      <Card className="rounded-[12px] border-[#E4E4E7] bg-[#FFFFFF]">
+        <CardHeader className="pb-3 border-b border-[#E4E4E7]">
+          <CardTitle className="text-sm font-semibold text-[#09090B]">
+            Workspace Modules
+          </CardTitle>
+          <p className="text-xs text-[#52525B] mt-0.5">
+            Direct access to every hiring workflow and configuration module.
+          </p>
+        </CardHeader>
+        <CardContent className="pt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {WORKSPACE_MODULES.map((mod) => {
+              const Icon = mod.icon;
+              return (
+                <Link
+                  key={mod.to}
+                  to={mod.to}
+                  className="group p-3.5 rounded-[10px] border border-[#E4E4E7] bg-[#FAFAFA] hover:bg-[#FFFFFF] hover:border-[#D4D4D8] transition-colors flex items-start gap-3"
+                >
+                  <div className="w-8 h-8 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] flex items-center justify-center shrink-0 text-[#52525B] group-hover:text-[#09090B]">
+                    <Icon className="w-4 h-4" strokeWidth={1.75} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13px] font-semibold text-[#09090B] truncate">
+                        {mod.name}
+                      </span>
+                      <ArrowUpRight
+                        className="w-3.5 h-3.5 text-[#A1A1AA] group-hover:text-[#09090B] shrink-0"
+                        strokeWidth={1.75}
+                      />
+                    </div>
+                    <p className="text-xs text-[#52525B] mt-0.5 line-clamp-2">{mod.description}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* 6. CREATE JOB OPENING MODAL */}
       <Dialog
         open={createJobModalOpen}
         onClose={() => setCreateJobModalOpen(false)}
         title="Create New Job Requisition"
-        description="Publish a new position to begin receiving applications with PyMuPDF resume parsing."
+        description="Publish a new position to begin receiving applications with automated resume parsing."
         maxWidth="md"
       >
         <div className="space-y-4 pt-2">
@@ -1013,17 +1201,17 @@ export function RecruiterOverviewPage() {
             />
           </div>
 
-          <div className="p-3 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] text-xs">
-            <div className="flex items-center gap-2 font-semibold text-[#111111] mb-1">
-              <Sliders className="w-3.5 h-3.5" />
+          <div className="p-3 rounded-[8px] bg-[#FAFAFA] border border-[#E4E4E7] text-xs">
+            <div className="flex items-center gap-2 font-semibold text-[#09090B] mb-1">
+              <Sliders className="w-3.5 h-3.5 text-[#52525B]" strokeWidth={1.75} />
               <span>Default AI Screening Weights</span>
             </div>
-            <p className="text-[11px] text-[#777777]">
+            <p className="text-[11px] text-[#52525B]">
               Technical Skills: 35% | Domain Experience: 25% | Projects: 20% | Education: 10% | Preferred: 10%
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E5E5E5]">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E4E4E7]">
             <Button
               variant="outline"
               size="sm"
@@ -1050,38 +1238,87 @@ export function RecruiterOverviewPage() {
           open={Boolean(inspectApp)}
           onClose={() => setInspectApp(null)}
           title={`Candidate Evaluation: ${inspectApp.candidateName || 'Applicant'}`}
-          description={`Applied for ${typeof inspectApp.jobId === 'object' ? inspectApp.jobId?.title : 'Position'}`}
+          description={`Applied for ${
+            typeof inspectApp.jobId === 'object' ? inspectApp.jobId?.title : 'Position'
+          }`}
           maxWidth="lg"
         >
           <div className="space-y-4 pt-2">
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5]">
+            <div className="flex items-center justify-between p-3.5 rounded-[10px] bg-[#FAFAFA] border border-[#E4E4E7]">
               <div>
-                <div className="text-xs text-[#777777]">AI Screening Fit Score</div>
-                <div className="text-2xl font-bold font-mono text-[#111111]">{inspectApp.aiScore ?? 78}%</div>
+                <div className="text-xs text-[#52525B]">AI Screening Fit Score</div>
+                <div className="text-2xl font-semibold text-[#09090B] tabular-nums">
+                  {typeof inspectApp.aiScore === 'number' ? `${inspectApp.aiScore}%` : 'Pending'}
+                </div>
               </div>
-              <Badge variant="cyan" size="md">
+              <Badge variant="outline" size="md">
                 Stage: {inspectApp.status}
               </Badge>
             </div>
 
-            <div className="space-y-2 text-xs">
-              <div className="text-[#777777] font-semibold">Resume Evidence & Match Findings</div>
-              <div className="p-3 rounded-lg bg-[#F5F6F7] border border-[#E5E5E5] text-[11px] font-mono text-[#111111] leading-relaxed">
-                Applicant parsed via layout-aware PyMuPDF engine. Experience, technical skills, and project accomplishments verified against job requirements with zero hallucinations.
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-[10px] bg-[#FAFAFA] border border-[#E4E4E7]">
+                <div className="font-semibold text-[#09090B] mb-1">Skills Match</div>
+                <p className="text-[#52525B] leading-relaxed">
+                  {(inspectApp as any).matchedSkills?.length
+                    ? (inspectApp as any).matchedSkills.join(', ')
+                    : 'View detailed skill extraction and citations in AI Screening.'}
+                </p>
+              </div>
+              <div className="p-3 rounded-[10px] bg-[#FAFAFA] border border-[#E4E4E7]">
+                <div className="font-semibold text-[#09090B] mb-1">Experience Relevance</div>
+                <p className="text-[#52525B] leading-relaxed">
+                  {(inspectApp as any).experienceSummary ||
+                    (typeof inspectApp.aiScore === 'number'
+                      ? `Scored ${inspectApp.aiScore}% against role requirements.`
+                      : 'Pending evaluation against role experience criteria.')}
+                </p>
+              </div>
+              <div className="p-3 rounded-[10px] bg-[#FAFAFA] border border-[#E4E4E7]">
+                <div className="font-semibold text-[#09090B] mb-1">Missing Qualifications</div>
+                <p className="text-[#52525B] leading-relaxed">
+                  {(inspectApp as any).missingSkills?.length
+                    ? (inspectApp as any).missingSkills.join(', ')
+                    : 'No missing required qualifications flagged.'}
+                </p>
+              </div>
+              <div className="p-3 rounded-[10px] bg-[#FAFAFA] border border-[#E4E4E7]">
+                <div className="font-semibold text-[#09090B] mb-1">Screening Recommendation</div>
+                <p className="text-[#52525B] leading-relaxed">
+                  {typeof inspectApp.aiScore === 'number'
+                    ? inspectApp.aiScore >= 80
+                      ? 'Recommended to advance to interview stage.'
+                      : inspectApp.aiScore >= 60
+                        ? 'Review resume evidence before advancing.'
+                        : 'Below target match threshold; review manually if needed.'
+                    : 'Run AI screening to generate a structured recommendation.'}
+                </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-[#E5E5E5]">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setInspectApp(null);
-                  navigate('/recruiter/pipeline');
-                }}
-              >
-                Open in Pipeline
-              </Button>
+            <div className="flex items-center justify-between pt-3 border-t border-[#E4E4E7]">
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setInspectApp(null);
+                    navigate('/recruiter/ai-screening');
+                  }}
+                >
+                  Open AI Screening
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setInspectApp(null);
+                    navigate('/recruiter/pipeline');
+                  }}
+                >
+                  Open in Pipeline
+                </Button>
+              </div>
               <Button size="sm" onClick={() => setInspectApp(null)}>
                 Close
               </Button>

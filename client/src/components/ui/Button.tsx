@@ -26,27 +26,27 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium transition-all duration-200 ease-ios focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]/20 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] select-none rounded-xl';
+      'inline-flex items-center justify-center whitespace-nowrap font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#09090B] focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] select-none rounded-[8px]';
 
     const variants = {
       primary:
-        'bg-[#111111] text-[#FFFFFF] hover:bg-[#202124] border border-[#111111] shadow-xs hover:shadow-sm',
+        'bg-[#18181B] text-[#FFFFFF] hover:bg-[#27272A] border border-[#18181B] shadow-2xs',
       secondary:
-        'bg-[#F5F6F7] text-[#111111] border border-[#E5E5E5] hover:bg-[#EEEEEE]',
+        'bg-[#F4F4F5] text-[#09090B] border border-[#E4E4E7] hover:bg-[#E4E4E7]/70',
       outline:
-        'border border-[#E5E5E5] bg-[#FFFFFF] text-[#111111] hover:bg-[#F5F6F7] hover:border-[#111111]/30',
+        'border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] hover:bg-[#F4F4F5] hover:border-[#D4D4D8]',
       ghost:
-        'hover:bg-[#EEEEEE] hover:text-[#111111] text-[#777777]',
+        'hover:bg-[#F4F4F5] hover:text-[#09090B] text-[#52525B]',
       destructive:
-        'bg-rose-600 text-white hover:bg-rose-700 border border-rose-600 shadow-xs',
-      link: 'text-[#111111] underline-offset-4 hover:underline p-0 h-auto',
+        'bg-[#18181B] text-[#FFFFFF] hover:bg-[#27272A] border border-[#18181B] shadow-2xs',
+      link: 'text-[#09090B] underline-offset-4 hover:underline p-0 h-auto',
     };
 
     const sizes = {
-      sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
-      md: 'h-10 px-4 text-sm gap-2 rounded-xl',
-      lg: 'h-12 px-6 text-base gap-2.5 rounded-xl',
-      icon: 'h-10 w-10 p-0 rounded-xl',
+      sm: 'h-8 px-3 text-xs gap-1.5 rounded-[8px]',
+      md: 'h-9 px-3.5 text-[13px] gap-2 rounded-[8px]',
+      lg: 'h-10 px-5 text-sm gap-2 rounded-[8px]',
+      icon: 'h-9 w-9 p-0 rounded-[8px]',
     };
 
     return (

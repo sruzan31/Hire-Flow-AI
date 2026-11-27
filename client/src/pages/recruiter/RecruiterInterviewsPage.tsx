@@ -1,13 +1,23 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Calendar as CalendarIcon,
   Video,
   Search,
   Plus,
-  Award,
+  User,
+  Briefcase,
+  Users,
+  MoreHorizontal,
+  MessageSquare,
+  CheckCircle2,
+  CalendarClock,
+  XCircle,
+  LayoutGrid,
+  Clock,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
 import { Dialog } from '@/components/ui/Dialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -20,11 +30,108 @@ import {
   User as UserType,
 } from '@/types';
 
+const ROUND_LABELS: Record<string, string> = {
+  technical: 'Technical',
+  screening: 'Screening',
+  behavioral: 'Behavioral',
+  system_design: 'System Design',
+  culture_fit: 'Culture Fit',
+  executive: 'Executive',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  scheduled: 'Scheduled',
+  rescheduled: 'Rescheduled',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+
+function stripCandidateSuffix(title: string, candidateName?: string): string {
+  if (!title) return 'Interview Round';
+  if (!candidateName) return title;
+  const escaped = candidateName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`\\s*[—–-]\\s*${escaped}$`, 'i');
+  return title.replace(pattern, '').trim() || title;
+}
+
+function formatInterviewDateTime(iso: string, durationMinutes: number): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return `${durationMinutes} min`;
+  const datePart = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(d);
+  const timePart = new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(d);
+  const tzPart = new Intl.DateTimeFormat('en-US', {
+    timeZoneName: 'short',
+  })
+    .formatToParts(d)
+    .find((p) => p.type === 'timeZoneName')?.value;
+  return `${datePart} · ${timePart}${tzPart ? ` ${tzPart}` : ''} · ${durationMinutes} min`;
+}
+
+function getJoinWindowState(scheduledAt: string, durationMinutes: number, nowMs: number) {
+  const startMs = new Date(scheduledAt).getTime();
+  if (Number.isNaN(startMs)) {
+    return { canJoin: false, label: 'Unavailable' };
+  }
+  const endMs = startMs + durationMinutes * 60 * 1000;
+  const diffMs = startMs - nowMs;
+
+  if (nowMs > endMs) {
+    return { canJoin: false, label: 'Ended' };
+  }
+  if (diffMs <= 15 * 60 * 1000) {
+    return { canJoin: true, label: 'Join Meet' };
+  }
+  const totalMinutes = Math.ceil(diffMs / 60000);
+  if (totalMinutes < 60) {
+    return { canJoin: false, label: `Starts in ${totalMinutes}m` };
+  }
+  const totalHours = Math.ceil(totalMinutes / 60);
+  if (totalHours < 24) {
+    return { canJoin: false, label: `Starts in ${totalHours}h` };
+  }
+  const totalDays = Math.ceil(totalHours / 24);
+  return { canJoin: false, label: `Starts in ${totalDays}d` };
+}
+
+type DayBucketKey = 'Today' | 'Tomorrow' | 'This week' | 'Later' | 'Past';
+
+function getDayBucket(iso: string, now: Date): DayBucketKey {
+  const target = new Date(iso);
+  if (Number.isNaN(target.getTime())) return 'Later';
+
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfTarget = new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime();
+  const diffDays = Math.round((startOfTarget - startOfToday) / (24 * 60 * 60 * 1000));
+
+  if (diffDays < 0) return 'Past';
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Tomorrow';
+  if (diffDays <= 7) return 'This week';
+  return 'Later';
+}
+
 export function RecruiterInterviewsPage() {
   const [interviews, setInterviews] = useState<Interview[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [teamMembers, setTeamMembers] = useState<UserType[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<'cards' | 'calendar'>('cards');
+  const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  });
+  const [selectedCalendarDay, setSelectedCalendarDay] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   // Filters
   const [selectedJobId, setSelectedJobId] = useState<string>('all');
@@ -57,7 +164,7 @@ export function RecruiterInterviewsPage() {
   const [cancelReason, setCancelReason] = useState<string>('');
   const [cancelling, setCancelling] = useState<boolean>(false);
 
-  // Feedback Scoring Drawer
+  // Feedback Scoring Modal
   const [feedbackTarget, setFeedbackTarget] = useState<Interview | null>(null);
   const [techRating, setTechRating] = useState<number>(4);
   const [commRating, setCommRating] = useState<number>(4);
@@ -75,6 +182,18 @@ export function RecruiterInterviewsPage() {
   const [finalDecision, setFinalDecision] = useState<'passed' | 'failed' | 'on_hold'>('passed');
   const [outcomeNote, setOutcomeNote] = useState<string>('');
   const [savingOutcome, setSavingOutcome] = useState<boolean>(false);
+
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpenMenuId(null);
+      }
+    }
+    if (openMenuId) {
+      document.addEventListener('mousedown', handleOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [openMenuId]);
 
   // 1. Fetch Metadata (Jobs and Team Members)
   useEffect(() => {
@@ -164,7 +283,6 @@ export function RecruiterInterviewsPage() {
         email: m.email,
       }));
 
-    // Fallback if none selected: assign first team member or current recruiter
     if (interviewersPayload.length === 0 && teamMembers.length > 0) {
       interviewersPayload.push({
         userId: teamMembers[0].id || (teamMembers[0] as any)._id,
@@ -216,16 +334,17 @@ export function RecruiterInterviewsPage() {
     }
   };
 
-  // 6. Handle Cancel Submit
+  // 6. Handle Cancel Submit (reason optional)
   const handleCancelSubmit = async () => {
-    if (!cancelTarget || !cancelReason.trim()) return;
+    if (!cancelTarget) return;
     setCancelling(true);
     try {
       const res = await api.patch(`/interviews/${cancelTarget._id}/cancel`, {
-        reason: cancelReason.trim(),
+        reason: cancelReason.trim() || 'Cancelled by recruiter',
       });
       if (res.data.success) {
         setCancelTarget(null);
+        setCancelReason('');
         fetchInterviews();
       }
     } catch (err) {
@@ -290,73 +409,324 @@ export function RecruiterInterviewsPage() {
     }
   };
 
-  // Helper metrics
-  const upcomingCount = interviews.filter((i) => i.status === 'scheduled' || i.status === 'rescheduled').length;
+  // Metrics
+  const now = useMemo(() => new Date(), [interviews]);
+  const nowMs = now.getTime();
+  const upcomingCount = interviews.filter(
+    (i) => i.status === 'scheduled' || i.status === 'rescheduled'
+  ).length;
   const completedCount = interviews.filter((i) => i.status === 'completed').length;
   const pendingFeedbackCount = interviews.filter(
-    (i) => i.status === 'scheduled' && new Date(i.scheduledAt) < new Date() && i.feedback.length === 0
+    (i) => i.status === 'scheduled' && new Date(i.scheduledAt) < now && (i.feedback?.length || 0) === 0
   ).length;
+
+  // Group interviews by day bucket
+  const groupedInterviews = useMemo(() => {
+    const sorted = [...interviews].sort(
+      (a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()
+    );
+    const buckets: Record<DayBucketKey, Interview[]> = {
+      Today: [],
+      Tomorrow: [],
+      'This week': [],
+      Later: [],
+      Past: [],
+    };
+    for (const item of sorted) {
+      buckets[getDayBucket(item.scheduledAt, now)].push(item);
+    }
+    const order: DayBucketKey[] = ['Today', 'Tomorrow', 'This week', 'Later', 'Past'];
+    return order
+      .filter((key) => buckets[key].length > 0)
+      .map((key) => ({ label: key, items: buckets[key] }));
+  }, [interviews, now]);
+
+  // Calendar month cells
+  const calendarDays = useMemo(() => {
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const startWeekday = firstDay.getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const byDateKey: Record<string, Interview[]> = {};
+    for (const iv of interviews) {
+      const d = new Date(iv.scheduledAt);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+        d.getDate()
+      ).padStart(2, '0')}`;
+      if (!byDateKey[key]) byDateKey[key] = [];
+      byDateKey[key].push(iv);
+    }
+
+    const cells: Array<{
+      dateKey: string | null;
+      dayNum: number | null;
+      items: Interview[];
+    }> = [];
+    for (let i = 0; i < startWeekday; i += 1) {
+      cells.push({ dateKey: null, dayNum: null, items: [] });
+    }
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(
+        2,
+        '0'
+      )}`;
+      cells.push({ dateKey, dayNum: day, items: byDateKey[dateKey] || [] });
+    }
+    return cells;
+  }, [calendarMonth, interviews]);
+
+  const calendarSelectedList = useMemo(() => {
+    if (!selectedCalendarDay) return interviews;
+    return interviews.filter((iv) => {
+      const d = new Date(iv.scheduledAt);
+      if (Number.isNaN(d.getTime())) return false;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+        d.getDate()
+      ).padStart(2, '0')}`;
+      return key === selectedCalendarDay;
+    });
+  }, [interviews, selectedCalendarDay]);
+
+  const renderInterviewCard = (item: Interview) => {
+    const cand = item.applicationId;
+    const isCompleted = item.status === 'completed';
+    const isCancelled = item.status === 'cancelled';
+    const cleanTitle = stripCandidateSuffix(item.title, cand?.candidateName);
+    const joinState = getJoinWindowState(item.scheduledAt, item.durationMinutes, nowMs);
+    const feedbackCount = item.feedback?.length || 0;
+    const interviewerCount = Math.max(item.interviewers?.length || 1, feedbackCount);
+    const isMenuOpen = openMenuId === item._id;
+
+    return (
+      <div
+        key={item._id}
+        className="bg-[#FFFFFF] border border-[#E4E4E7] hover:border-[#D4D4D8] rounded-[12px] p-5 transition-colors flex flex-col justify-between gap-4"
+      >
+        <div className="space-y-3">
+          {/* Top row: Title + Round type + Status pills */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-[15px] font-semibold text-[#09090B] leading-snug">
+                  {cleanTitle}
+                </h3>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border border-[#D4D4D8] bg-[#FFFFFF] text-[#52525B] whitespace-nowrap">
+                  {ROUND_LABELS[item.roundType] || item.roundType.replace('_', ' ')}
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[#D4D4D8] bg-[#FFFFFF] text-[#09090B] whitespace-nowrap">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isCancelled ? 'border border-[#09090B] bg-transparent' : 'bg-[#09090B]'
+                    }`}
+                  />
+                  {STATUS_LABELS[item.status] || item.status}
+                </span>
+              </div>
+            </div>
+
+            {/* Overflow Menu */}
+            {!isCancelled && (
+              <div className="relative shrink-0" ref={isMenuOpen ? menuRef : undefined}>
+                <button
+                  type="button"
+                  onClick={() => setOpenMenuId(isMenuOpen ? null : item._id)}
+                  aria-label="Interview actions"
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-[8px] border border-[#E4E4E7] bg-[#FFFFFF] text-[#52525B] hover:text-[#09090B] hover:bg-[#F4F4F5] transition-colors"
+                >
+                  <MoreHorizontal className="w-4 h-4" strokeWidth={1.75} />
+                </button>
+                {isMenuOpen && (
+                  <div className="absolute right-0 mt-1.5 w-44 rounded-[10px] border border-[#E4E4E7] bg-[#FFFFFF] shadow-lg py-1 z-30">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenMenuId(null);
+                        setOutcomeTarget(item);
+                      }}
+                      className="w-full px-3 py-2 text-left text-xs text-[#09090B] hover:bg-[#F4F4F5] flex items-center gap-2"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-[#52525B]" strokeWidth={1.75} />
+                      Record outcome
+                    </button>
+                    {!isCompleted && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          setRescheduleTarget(item);
+                          setRescheduleDuration(item.durationMinutes);
+                        }}
+                        className="w-full px-3 py-2 text-left text-xs text-[#09090B] hover:bg-[#F4F4F5] flex items-center gap-2"
+                      >
+                        <CalendarClock className="w-4 h-4 text-[#52525B]" strokeWidth={1.75} />
+                        Reschedule
+                      </button>
+                    )}
+                    {!isCompleted && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          setCancelTarget(item);
+                        }}
+                        className="w-full px-3 py-2 text-left text-xs text-[#09090B] hover:bg-[#F4F4F5] flex items-center gap-2 border-t border-[#E4E4E7] mt-1 pt-2"
+                      >
+                        <XCircle className="w-4 h-4 text-[#52525B]" strokeWidth={1.75} />
+                        Cancel interview
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Meta details */}
+          <div className="space-y-1.5 text-xs text-[#52525B]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="inline-flex items-center gap-1.5 text-[#09090B] font-medium">
+                <User className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                {cand?.candidateName || 'Candidate'}
+              </span>
+              {item.jobId?.title && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Briefcase className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                  {item.jobId.title}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <CalendarIcon className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+              <span>{formatInterviewDateTime(item.scheduledAt, item.durationMinutes)}</span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+              <span className="truncate">
+                {item.interviewers?.map((i) => i.name).join(', ') || 'No interviewer assigned'}
+              </span>
+            </div>
+          </div>
+
+          {item.finalOutcome && (
+            <div className="pt-2 border-t border-[#E4E4E7] flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[#F4F4F5] border border-[#E4E4E7] font-medium text-[#09090B]">
+                Decision: {item.finalOutcome.replace('_', ' ')}
+              </span>
+              {item.finalOutcomeNote && (
+                <span className="text-[#52525B] truncate">{item.finalOutcomeNote}</span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Card Footer Actions */}
+        {!isCancelled && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E4E4E7]">
+            <div className="flex items-center gap-2">
+              {!isCompleted && joinState.canJoin && item.meetingLink ? (
+                <a
+                  href={item.meetingLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[8px] bg-[#18181B] text-[#FFFFFF] hover:bg-[#18181B]/90 text-xs font-medium transition-colors whitespace-nowrap"
+                >
+                  <Video className="w-4 h-4" strokeWidth={1.75} />
+                  Join Meet
+                </a>
+              ) : !isCompleted ? (
+                <button
+                  type="button"
+                  disabled
+                  title="Join Meet opens 15 minutes before the scheduled start"
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[8px] bg-[#F4F4F5] text-[#52525B] border border-[#E4E4E7] text-xs font-medium cursor-not-allowed whitespace-nowrap"
+                >
+                  <Clock className="w-4 h-4" strokeWidth={1.75} />
+                  {joinState.label}
+                </button>
+              ) : null}
+
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setFeedbackTarget(item)}
+                className="h-8 text-xs whitespace-nowrap"
+              >
+                <MessageSquare className="w-4 h-4 mr-1.5 text-[#52525B]" strokeWidth={1.75} />
+                {feedbackCount > 0 ? `Feedback ${feedbackCount}/${interviewerCount}` : 'Add feedback'}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-6 pb-12">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E5E5E5] pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E4E4E7] pb-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">Interview Management</h1>
-          <p className="text-sm text-[#777777] mt-1">
-            Schedule candidate rounds, assign interviewers, dispatch Google Meet links, score competencies, and track outcomes.
+          <h1 className="text-2xl font-semibold tracking-tight text-[#09090B]">Interviews</h1>
+          <p className="text-sm text-[#52525B] mt-1">
+            Schedule candidate rounds, coordinate interviewers, capture scorecards, and record hiring decisions.
           </p>
         </div>
 
         <Button
           onClick={() => setIsScheduleOpen(true)}
-          className="bg-[#111111] hover:bg-[#111111]/90 text-white font-bold text-xs shadow-lg shadow-xs"
+          className="h-9 px-4 rounded-[8px] bg-[#18181B] hover:bg-[#18181B]/90 text-[#FFFFFF] text-xs font-medium whitespace-nowrap self-start sm:self-auto"
         >
-          <Plus className="w-4 h-4 mr-1.5" />
-          Schedule Interview
+          <Plus className="w-4 h-4 mr-1.5" strokeWidth={1.75} />
+          Schedule interview
         </Button>
       </div>
 
       {/* Metrics Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5]">
-          <span className="text-xs text-[#777777] uppercase tracking-wider font-medium">Upcoming Interviews</span>
-          <div className="text-2xl font-bold text-[#111111] mt-1">{upcomingCount}</div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-4 rounded-[12px] bg-[#FFFFFF] border border-[#E4E4E7]">
+          <span className="text-xs text-[#52525B] font-medium">Upcoming</span>
+          <div className="text-2xl font-semibold text-[#09090B] mt-1 tabular-nums">{upcomingCount}</div>
         </div>
-        <div className="p-4 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5]">
-          <span className="text-xs text-[#777777] uppercase tracking-wider font-medium">Completed</span>
-          <div className="text-2xl font-bold text-[#111111] mt-1">{completedCount}</div>
+        <div className="p-4 rounded-[12px] bg-[#FFFFFF] border border-[#E4E4E7]">
+          <span className="text-xs text-[#52525B] font-medium">Completed</span>
+          <div className="text-2xl font-semibold text-[#09090B] mt-1 tabular-nums">{completedCount}</div>
         </div>
-        <div className="p-4 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5]">
-          <span className="text-xs text-[#777777] uppercase tracking-wider font-medium">Pending Feedback</span>
-          <div className="text-2xl font-bold text-amber-400 mt-1">{pendingFeedbackCount}</div>
+        <div className="p-4 rounded-[12px] bg-[#FFFFFF] border border-[#E4E4E7]">
+          <span className="text-xs text-[#52525B] font-medium">Pending feedback</span>
+          <div className="text-2xl font-semibold text-[#09090B] mt-1 tabular-nums">{pendingFeedbackCount}</div>
         </div>
-        <div className="p-4 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5]">
-          <span className="text-xs text-[#777777] uppercase tracking-wider font-medium">Total Rounds</span>
-          <div className="text-2xl font-bold text-[#111111] mt-1">{interviews.length}</div>
+        <div className="p-4 rounded-[12px] bg-[#FFFFFF] border border-[#E4E4E7]">
+          <span className="text-xs text-[#52525B] font-medium">Total rounds</span>
+          <div className="text-2xl font-semibold text-[#09090B] mt-1 tabular-nums">{interviews.length}</div>
         </div>
       </div>
 
-      {/* Filters Ribbon */}
-      <div className="bg-[#F5F6F7] p-3 rounded-xl border border-[#E5E5E5] flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-60">
-            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#777777]" />
+      {/* Filters & View Toggle */}
+      <div className="bg-[#FFFFFF] p-3 rounded-[12px] border border-[#E4E4E7] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+          <div className="relative w-full sm:w-60">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
             <input
               type="text"
               placeholder="Search candidate, round..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg text-[#111111] placeholder-[#77717F] focus:outline-none focus:border-[#111111]"
+              className="w-full h-8 pl-9 pr-3 text-xs bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] text-[#09090B] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#09090B]"
             />
           </div>
 
           <select
             value={selectedJobId}
             onChange={(e) => setSelectedJobId(e.target.value)}
-            className="h-8 rounded-lg bg-[#FFFFFF] border border-[#E5E5E5] text-xs text-[#111111] px-2.5 py-1 focus:outline-none focus:border-[#111111]"
+            aria-label="Filter by job"
+            className="h-8 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-xs text-[#09090B] px-2.5 focus:outline-none focus:border-[#09090B]"
           >
-            <option value="all">All Jobs</option>
+            <option value="all">All jobs</option>
             {jobs.map((j) => (
               <option key={j._id || j.id} value={j._id || j.id}>
                 {j.title}
@@ -367,9 +737,10 @@ export function RecruiterInterviewsPage() {
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="h-8 rounded-lg bg-[#FFFFFF] border border-[#E5E5E5] text-xs text-[#111111] px-2.5 py-1 focus:outline-none focus:border-[#111111]"
+            aria-label="Filter by status"
+            className="h-8 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-xs text-[#09090B] px-2.5 focus:outline-none focus:border-[#09090B]"
           >
-            <option value="all">All Statuses</option>
+            <option value="all">All statuses</option>
             <option value="scheduled">Scheduled</option>
             <option value="rescheduled">Rescheduled</option>
             <option value="completed">Completed</option>
@@ -379,9 +750,10 @@ export function RecruiterInterviewsPage() {
           <select
             value={selectedRound}
             onChange={(e) => setSelectedRound(e.target.value)}
-            className="h-8 rounded-lg bg-[#FFFFFF] border border-[#E5E5E5] text-xs text-[#111111] px-2.5 py-1 focus:outline-none focus:border-[#111111]"
+            aria-label="Filter by round type"
+            className="h-8 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-xs text-[#09090B] px-2.5 focus:outline-none focus:border-[#09090B]"
           >
-            <option value="all">All Round Types</option>
+            <option value="all">All round types</option>
             <option value="technical">Technical</option>
             <option value="screening">Screening</option>
             <option value="behavioral">Behavioral</option>
@@ -390,141 +762,156 @@ export function RecruiterInterviewsPage() {
             <option value="executive">Executive</option>
           </select>
         </div>
+
+        {/* View Toggle */}
+        <div className="inline-flex items-center p-0.5 rounded-[8px] bg-[#F4F4F5] border border-[#E4E4E7] shrink-0">
+          <button
+            type="button"
+            onClick={() => setViewMode('cards')}
+            className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] text-xs font-medium transition-colors whitespace-nowrap ${
+              viewMode === 'cards'
+                ? 'bg-[#FFFFFF] text-[#09090B] shadow-xs'
+                : 'text-[#52525B] hover:text-[#09090B]'
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" strokeWidth={1.75} />
+            List
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('calendar')}
+            className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] text-xs font-medium transition-colors whitespace-nowrap ${
+              viewMode === 'calendar'
+                ? 'bg-[#FFFFFF] text-[#09090B] shadow-xs'
+                : 'text-[#52525B] hover:text-[#09090B]'
+            }`}
+          >
+            <CalendarIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+            Calendar
+          </button>
+        </div>
       </div>
 
-      {/* Interviews Stream */}
+      {/* Content */}
       {loading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-20 w-full rounded-xl bg-[#FFFFFF]" />
-          <Skeleton className="h-20 w-full rounded-xl bg-[#FFFFFF]" />
-          <Skeleton className="h-20 w-full rounded-xl bg-[#FFFFFF]" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Skeleton className="h-44 w-full rounded-[12px] bg-[#FFFFFF]" />
+          <Skeleton className="h-44 w-full rounded-[12px] bg-[#FFFFFF]" />
         </div>
       ) : interviews.length === 0 ? (
         <EmptyState
-          icon={<CalendarIcon className="w-6 h-6 text-[#111111]" />}
+          icon={<CalendarIcon className="w-6 h-6 text-[#09090B]" strokeWidth={1.75} />}
           title="No interviews scheduled"
-          description="Schedule interview rounds for your candidates to coordinate Google Meet rooms, evaluate competencies, and collect interviewer feedback."
+          description="Schedule interview rounds for your candidates to coordinate video rooms, evaluate competencies, and collect interviewer feedback."
         />
-      ) : (
-        <div className="space-y-3">
-          {interviews.map((item) => {
-            const cand = item.applicationId;
-            const isCompleted = item.status === 'completed';
-            const isCancelled = item.status === 'cancelled';
-
-            return (
-              <div
-                key={item._id}
-                className="p-4 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] hover:border-[#111111]/40 transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
-              >
-                {/* Left: Round & Candidate Info */}
-                <div className="space-y-1.5 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-[#111111]">{item.title}</span>
-                    <Badge className="bg-[#FFFFFF] text-[#111111] border-[#E5E5E5] text-[10px] uppercase font-semibold">
-                      {item.roundType.replace('_', ' ')}
-                    </Badge>
-                    <Badge
-                      className={`text-[10px] uppercase font-semibold capitalize ${
-                        isCompleted
-                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                          : isCancelled
-                          ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                          : 'bg-[#FFFFFF] text-[#111111] border-[#E5E5E5]'
-                      }`}
-                    >
-                      {item.status}
-                    </Badge>
-                  </div>
-
-                  <div className="text-xs text-[#777777] flex flex-wrap items-center gap-4">
-                    <span className="text-[#111111] font-medium">👤 {cand?.candidateName || 'Candidate'}</span>
-                    <span>💼 {item.jobId?.title}</span>
-                    <span>
-                      📅 {new Date(item.scheduledAt).toLocaleDateString()} at{' '}
-                      {new Date(item.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({item.durationMinutes}m)
-                    </span>
-                    <span>
-                      👥 {item.interviewers?.map((i) => i.name).join(', ') || 'No interviewer assigned'}
-                    </span>
-                  </div>
-
-                  {item.finalOutcome && (
-                    <div className="text-[11px] font-semibold text-emerald-400 pt-1">
-                      Final Decision: {item.finalOutcome.toUpperCase()}
-                      {item.finalOutcomeNote && <span className="text-[#777777] font-normal ml-1">• {item.finalOutcomeNote}</span>}
-                    </div>
-                  )}
-                </div>
-
-                {/* Right: Actions */}
-                <div className="flex flex-wrap items-center gap-2">
-                  {/* Google Meet Link */}
-                  {!isCancelled && (
-                    <a
-                      href={item.meetingLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs bg-[#111111] text-white font-bold px-3 py-1.5 rounded-lg shadow-sm hover:bg-[#111111]/90 transition-colors"
-                    >
-                      <Video className="w-3.5 h-3.5" />
-                      Join Meet
-                    </a>
-                  )}
-
-                  {/* Feedback Drawer Trigger */}
-                  {!isCancelled && (
-                    <Button
-                      size="sm"
-                      onClick={() => setFeedbackTarget(item)}
-                      className="bg-[#FFFFFF] hover:bg-[#292532] text-[#111111] border border-[#E5E5E5] text-xs h-8"
-                    >
-                      <Award className="w-3.5 h-3.5 mr-1 text-[#111111]" />
-                      Feedback ({item.feedback?.length || 0})
-                    </Button>
-                  )}
-
-                  {/* Record Final Outcome Trigger */}
-                  {!isCancelled && (
-                    <Button
-                      size="sm"
-                      onClick={() => setOutcomeTarget(item)}
-                      className="bg-[#FFFFFF] hover:bg-[#292532] text-[#111111] border border-[#E5E5E5] text-xs h-8"
-                    >
-                      Outcome
-                    </Button>
-                  )}
-
-                  {/* Reschedule Button */}
-                  {!isCompleted && !isCancelled && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setRescheduleTarget(item);
-                        setRescheduleDuration(item.durationMinutes);
-                      }}
-                      className="text-[#777777] hover:text-[#111111] text-xs h-8"
-                    >
-                      Reschedule
-                    </Button>
-                  )}
-
-                  {/* Cancel Button */}
-                  {!isCompleted && !isCancelled && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setCancelTarget(item)}
-                      className="text-rose-400 hover:text-rose-300 text-xs h-8"
-                    >
-                      Cancel
-                    </Button>
-                  )}
-                </div>
+      ) : viewMode === 'cards' ? (
+        <div className="space-y-6">
+          {groupedInterviews.map((group) => (
+            <section key={group.label} className="space-y-3">
+              <div className="flex items-center gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#52525B]">
+                  {group.label}
+                </h2>
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F4F4F5] text-[#09090B] border border-[#E4E4E7]">
+                  {group.items.length}
+                </span>
               </div>
-            );
-          })}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {group.items.map(renderInterviewCard)}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-[12px] p-4">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-sm font-semibold text-[#09090B]">
+                {new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(
+                  calendarMonth
+                )}
+              </h2>
+              <div className="flex items-center gap-1.5">
+                {selectedCalendarDay && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setSelectedCalendarDay(null)}
+                    className="h-7 text-xs"
+                  >
+                    Show all
+                  </Button>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCalendarMonth(
+                      new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1)
+                    )
+                  }
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-[6px] border border-[#E4E4E7] text-[#52525B] hover:text-[#09090B] hover:bg-[#F4F4F5]"
+                  aria-label="Previous month"
+                >
+                  <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCalendarMonth(
+                      new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1)
+                    )
+                  }
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-[6px] border border-[#E4E4E7] text-[#52525B] hover:text-[#09090B] hover:bg-[#F4F4F5]"
+                  aria-label="Next month"
+                >
+                  <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-[#52525B] pb-2">
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+                <div key={d}>{d}</div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7 gap-1">
+              {calendarDays.map((cell, idx) => {
+                if (!cell.dateKey) {
+                  return <div key={`empty-${idx}`} className="h-16 rounded-[8px] bg-[#FAFAFA]" />;
+                }
+                const isSelected = selectedCalendarDay === cell.dateKey;
+                return (
+                  <button
+                    key={cell.dateKey}
+                    type="button"
+                    onClick={() =>
+                      setSelectedCalendarDay(isSelected ? null : cell.dateKey)
+                    }
+                    className={`h-16 p-1.5 rounded-[8px] border text-left flex flex-col justify-between transition-colors ${
+                      isSelected
+                        ? 'border-[#18181B] bg-[#F4F4F5]'
+                        : 'border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#FAFAFA]'
+                    }`}
+                  >
+                    <span className="text-xs font-medium text-[#09090B] tabular-nums">
+                      {cell.dayNum}
+                    </span>
+                    {cell.items.length > 0 && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#09090B] bg-[#F4F4F5] border border-[#E4E4E7] px-1.5 py-0.5 rounded-full w-fit">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#18181B]" />
+                        {cell.items.length}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {calendarSelectedList.map(renderInterviewCard)}
+          </div>
         </div>
       )}
 
@@ -533,24 +920,23 @@ export function RecruiterInterviewsPage() {
         open={isScheduleOpen}
         onClose={() => setIsScheduleOpen(false)}
         maxWidth="lg"
-        className="max-w-2xl bg-[#F5F6F7] border-[#E5E5E5] text-[#111111]"
+        className="max-w-2xl bg-[#FFFFFF] border-[#E4E4E7] text-[#09090B]"
       >
         <form onSubmit={handleScheduleSubmit} className="space-y-4 max-h-[85vh] overflow-y-auto pr-1">
-          <div className="border-b border-[#E5E5E5] pb-3">
-            <h2 className="text-lg font-bold text-[#111111]">Schedule Interview Round</h2>
-            <p className="text-xs text-[#777777] mt-0.5">
-              Set up candidate round, assign team interviewers, and generate an integrated Google Meet session.
+          <div className="border-b border-[#E4E4E7] pb-3">
+            <h2 className="text-lg font-semibold text-[#09090B]">Schedule Interview Round</h2>
+            <p className="text-xs text-[#52525B] mt-0.5">
+              Set up candidate round, assign team interviewers, and generate an integrated video session.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Job Opening */}
             <div>
-              <label className="text-xs font-medium text-[#777777]">Job Opening</label>
+              <label className="text-xs font-medium text-[#52525B]">Job Opening</label>
               <select
                 value={scheduleJobId}
                 onChange={(e) => setScheduleJobId(e.target.value)}
-                className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+                className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] px-2.5 py-1.5 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
               >
                 {jobs.map((j) => (
                   <option key={j._id || j.id} value={j._id || j.id}>
@@ -560,13 +946,12 @@ export function RecruiterInterviewsPage() {
               </select>
             </div>
 
-            {/* Candidate */}
             <div>
-              <label className="text-xs font-medium text-[#777777]">Candidate</label>
+              <label className="text-xs font-medium text-[#52525B]">Candidate</label>
               <select
                 value={scheduleAppId}
                 onChange={(e) => setScheduleAppId(e.target.value)}
-                className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+                className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] px-2.5 py-1.5 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
               >
                 {jobCandidates.length === 0 ? (
                   <option value="">No applicants found for this job</option>
@@ -582,24 +967,22 @@ export function RecruiterInterviewsPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Title */}
             <div>
-              <label className="text-xs font-medium text-[#777777]">Round Title</label>
+              <label className="text-xs font-medium text-[#52525B]">Round Title</label>
               <input
                 type="text"
                 value={scheduleTitle}
                 onChange={(e) => setScheduleTitle(e.target.value)}
-                className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+                className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] px-2.5 py-1.5 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
               />
             </div>
 
-            {/* Round Type */}
             <div>
-              <label className="text-xs font-medium text-[#777777]">Round Type</label>
+              <label className="text-xs font-medium text-[#52525B]">Round Type</label>
               <select
                 value={scheduleRoundType}
                 onChange={(e) => setScheduleRoundType(e.target.value as InterviewRoundType)}
-                className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+                className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] px-2.5 py-1.5 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
               >
                 <option value="technical">Technical Coding / Architecture</option>
                 <option value="screening">Recruiter Screening</option>
@@ -612,25 +995,23 @@ export function RecruiterInterviewsPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Date & Time */}
             <div>
-              <label className="text-xs font-medium text-[#777777]">Date & Time</label>
+              <label className="text-xs font-medium text-[#52525B]">Date & Time</label>
               <input
                 type="datetime-local"
                 value={scheduleDateTime}
                 onChange={(e) => setScheduleDateTime(e.target.value)}
                 required
-                className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+                className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] px-2.5 py-1.5 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
               />
             </div>
 
-            {/* Duration */}
             <div>
-              <label className="text-xs font-medium text-[#777777]">Duration (Minutes)</label>
+              <label className="text-xs font-medium text-[#52525B]">Duration (Minutes)</label>
               <select
                 value={scheduleDuration}
                 onChange={(e) => setScheduleDuration(parseInt(e.target.value, 10))}
-                className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+                className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] px-2.5 py-1.5 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
               >
                 <option value="30">30 minutes</option>
                 <option value="45">45 minutes</option>
@@ -640,9 +1021,8 @@ export function RecruiterInterviewsPage() {
             </div>
           </div>
 
-          {/* Interviewers Select */}
           <div>
-            <label className="text-xs font-medium text-[#777777]">Select Interviewers</label>
+            <label className="text-xs font-medium text-[#52525B]">Select Interviewers</label>
             <div className="flex flex-wrap gap-2 mt-1">
               {teamMembers.map((m) => {
                 const id = m.id || (m as any)._id;
@@ -656,10 +1036,10 @@ export function RecruiterInterviewsPage() {
                         isSelected ? prev.filter((item) => item !== id) : [...prev, id]
                       );
                     }}
-                    className={`text-xs px-2.5 py-1 rounded-lg border transition-colors ${
+                    className={`text-xs px-2.5 py-1 rounded-[8px] border transition-colors ${
                       isSelected
-                        ? 'bg-[#111111] text-white font-bold border-[#111111]'
-                        : 'bg-[#FFFFFF] text-[#777777] border-[#E5E5E5] hover:text-[#111111]'
+                        ? 'bg-[#18181B] text-[#FFFFFF] font-medium border-[#18181B]'
+                        : 'bg-[#FFFFFF] text-[#52525B] border-[#E4E4E7] hover:text-[#09090B]'
                     }`}
                   >
                     {m.name}
@@ -669,36 +1049,37 @@ export function RecruiterInterviewsPage() {
             </div>
           </div>
 
-          {/* Meeting Link & Instructions */}
           <div>
-            <label className="text-xs font-medium text-[#777777]">Custom Meeting Link (Leave empty to auto-generate Google Meet)</label>
+            <label className="text-xs font-medium text-[#52525B]">
+              Custom Meeting Link (Leave empty to auto-generate Google Meet)
+            </label>
             <input
               type="text"
               placeholder="https://meet.google.com/..."
               value={scheduleMeetingLink}
               onChange={(e) => setScheduleMeetingLink(e.target.value)}
-              className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+              className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] px-2.5 py-1.5 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
             />
           </div>
 
           <div>
-            <label className="text-xs font-medium text-[#777777]">Instructions for Candidate</label>
+            <label className="text-xs font-medium text-[#52525B]">Instructions for Candidate</label>
             <textarea
               rows={2}
               placeholder="Please have your camera ready, and prepare a development environment..."
               value={scheduleInstructions}
               onChange={(e) => setScheduleInstructions(e.target.value)}
-              className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg p-2 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+              className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] p-2 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#E5E5E5]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E4E7]">
             <Button
               size="sm"
               variant="ghost"
               type="button"
               onClick={() => setIsScheduleOpen(false)}
-              className="text-[#777777] text-xs"
+              className="text-xs"
             >
               Cancel
             </Button>
@@ -706,7 +1087,7 @@ export function RecruiterInterviewsPage() {
               size="sm"
               type="submit"
               disabled={scheduling || !scheduleAppId || !scheduleDateTime}
-              className="bg-[#111111] text-white font-bold text-xs"
+              className="bg-[#18181B] text-[#FFFFFF] text-xs font-medium"
             >
               {scheduling ? 'Scheduling...' : 'Send Interview Invitation'}
             </Button>
@@ -719,32 +1100,32 @@ export function RecruiterInterviewsPage() {
         open={Boolean(rescheduleTarget)}
         onClose={() => setRescheduleTarget(null)}
         maxWidth="sm"
-        className="max-w-md bg-[#F5F6F7] border-[#E5E5E5] text-[#111111]"
+        className="max-w-md bg-[#FFFFFF] border-[#E4E4E7] text-[#09090B]"
       >
         <div className="space-y-4">
-          <div className="border-b border-[#E5E5E5] pb-3">
-            <h2 className="text-lg font-bold text-[#111111]">Reschedule Interview</h2>
-            <p className="text-xs text-[#777777] mt-0.5">
+          <div className="border-b border-[#E4E4E7] pb-3">
+            <h2 className="text-lg font-semibold text-[#09090B]">Reschedule Interview</h2>
+            <p className="text-xs text-[#52525B] mt-0.5">
               {rescheduleTarget?.title} with {rescheduleTarget?.applicationId?.candidateName}
             </p>
           </div>
 
           <div>
-            <label className="text-xs font-medium text-[#777777]">New Date & Time</label>
+            <label className="text-xs font-medium text-[#52525B]">New Date & Time</label>
             <input
               type="datetime-local"
               value={rescheduleDateTime}
               onChange={(e) => setRescheduleDateTime(e.target.value)}
-              className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+              className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] px-2.5 py-1.5 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
             />
           </div>
 
           <div>
-            <label className="text-xs font-medium text-[#777777]">Duration (Minutes)</label>
+            <label className="text-xs font-medium text-[#52525B]">Duration (Minutes)</label>
             <select
               value={rescheduleDuration}
               onChange={(e) => setRescheduleDuration(parseInt(e.target.value, 10))}
-              className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+              className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] px-2.5 py-1.5 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
             >
               <option value="30">30 minutes</option>
               <option value="45">45 minutes</option>
@@ -753,12 +1134,12 @@ export function RecruiterInterviewsPage() {
             </select>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#E5E5E5]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E4E7]">
             <Button
               size="sm"
               variant="ghost"
               onClick={() => setRescheduleTarget(null)}
-              className="text-[#777777] text-xs"
+              className="text-xs"
             >
               Cancel
             </Button>
@@ -766,7 +1147,7 @@ export function RecruiterInterviewsPage() {
               size="sm"
               onClick={handleRescheduleSubmit}
               disabled={rescheduling || !rescheduleDateTime}
-              className="bg-[#111111] text-white font-bold text-xs"
+              className="bg-[#18181B] text-[#FFFFFF] text-xs font-medium"
             >
               {rescheduling ? 'Rescheduling...' : 'Confirm Reschedule'}
             </Button>
@@ -779,43 +1160,43 @@ export function RecruiterInterviewsPage() {
         open={Boolean(cancelTarget)}
         onClose={() => setCancelTarget(null)}
         maxWidth="sm"
-        className="max-w-md bg-[#F5F6F7] border-[#E5E5E5] text-[#111111]"
+        className="max-w-md bg-[#FFFFFF] border-[#E4E4E7] text-[#09090B]"
       >
         <div className="space-y-4">
-          <div className="border-b border-[#E5E5E5] pb-3">
-            <h2 className="text-lg font-bold text-rose-400">Cancel Interview</h2>
-            <p className="text-xs text-[#777777] mt-0.5">
+          <div className="border-b border-[#E4E4E7] pb-3">
+            <h2 className="text-lg font-semibold text-[#09090B]">Cancel Interview</h2>
+            <p className="text-xs text-[#52525B] mt-0.5">
               This will notify the candidate and interviewers that the round has been cancelled.
             </p>
           </div>
 
           <div>
-            <label className="text-xs font-medium text-[#777777]">Cancellation Reason</label>
+            <label className="text-xs font-medium text-[#52525B]">Cancellation Reason (Optional)</label>
             <textarea
               rows={3}
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               placeholder="Explain why this interview is being cancelled..."
-              className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg p-2 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+              className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] p-2 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#E5E5E5]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E4E7]">
             <Button
               size="sm"
               variant="ghost"
               onClick={() => setCancelTarget(null)}
-              className="text-[#777777] text-xs"
+              className="text-xs"
             >
               Back
             </Button>
             <Button
               size="sm"
               onClick={handleCancelSubmit}
-              disabled={cancelling || !cancelReason.trim()}
-              className="bg-rose-500 text-white font-bold text-xs"
+              disabled={cancelling}
+              className="bg-[#18181B] text-[#FFFFFF] text-xs font-medium"
             >
-              {cancelling ? 'Cancelling...' : 'Cancel Interview'}
+              {cancelling ? 'Cancelling...' : 'Confirm Cancel'}
             </Button>
           </div>
         </div>
@@ -826,28 +1207,31 @@ export function RecruiterInterviewsPage() {
         open={Boolean(feedbackTarget)}
         onClose={() => setFeedbackTarget(null)}
         maxWidth="lg"
-        className="max-w-2xl bg-[#F5F6F7] border-[#E5E5E5] text-[#111111]"
+        className="max-w-2xl bg-[#FFFFFF] border-[#E4E4E7] text-[#09090B]"
       >
         {feedbackTarget && (
           <div className="space-y-5 max-h-[85vh] overflow-y-auto pr-1">
-            <div className="border-b border-[#E5E5E5] pb-3">
-              <h2 className="text-lg font-bold text-[#111111]">
+            <div className="border-b border-[#E4E4E7] pb-3">
+              <h2 className="text-lg font-semibold text-[#09090B]">
                 Interviewer Feedback: {feedbackTarget.applicationId?.candidateName}
               </h2>
-              <p className="text-xs text-[#777777] mt-0.5">
-                {feedbackTarget.title} ({feedbackTarget.roundType.replace('_', ' ')})
+              <p className="text-xs text-[#52525B] mt-0.5">
+                {stripCandidateSuffix(feedbackTarget.title, feedbackTarget.applicationId?.candidateName)} (
+                {ROUND_LABELS[feedbackTarget.roundType] || feedbackTarget.roundType.replace('_', ' ')})
               </p>
             </div>
 
             {/* Competency Ratings */}
-            <div className="space-y-3 p-4 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5]">
-              <span className="text-xs font-semibold text-[#777777] uppercase">Competency Ratings (1 - 5)</span>
+            <div className="space-y-3 p-4 rounded-[12px] bg-[#FAFAFA] border border-[#E4E4E7]">
+              <span className="text-xs font-semibold text-[#52525B] uppercase tracking-wider">
+                Competency Ratings (1 - 5)
+              </span>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <div className="flex justify-between text-xs mb-1">
-                    <span className="text-[#111111]">Technical Skills</span>
-                    <span className="font-bold text-[#111111]">{techRating}/5</span>
+                    <span className="text-[#09090B]">Technical Skills</span>
+                    <span className="font-semibold text-[#09090B] tabular-nums">{techRating}/5</span>
                   </div>
                   <input
                     type="range"
@@ -855,14 +1239,14 @@ export function RecruiterInterviewsPage() {
                     max="5"
                     value={techRating}
                     onChange={(e) => setTechRating(parseInt(e.target.value, 10))}
-                    className="w-full accent-[#FF6B02]"
+                    className="w-full accent-[#18181B]"
                   />
                 </div>
 
                 <div>
                   <div className="flex justify-between text-xs mb-1">
-                    <span className="text-[#111111]">Communication</span>
-                    <span className="font-bold text-[#111111]">{commRating}/5</span>
+                    <span className="text-[#09090B]">Communication</span>
+                    <span className="font-semibold text-[#09090B] tabular-nums">{commRating}/5</span>
                   </div>
                   <input
                     type="range"
@@ -870,14 +1254,14 @@ export function RecruiterInterviewsPage() {
                     max="5"
                     value={commRating}
                     onChange={(e) => setCommRating(parseInt(e.target.value, 10))}
-                    className="w-full accent-[#FF6B02]"
+                    className="w-full accent-[#18181B]"
                   />
                 </div>
 
                 <div>
                   <div className="flex justify-between text-xs mb-1">
-                    <span className="text-[#111111]">Role Suitability</span>
-                    <span className="font-bold text-[#111111]">{roleRating}/5</span>
+                    <span className="text-[#09090B]">Role Suitability</span>
+                    <span className="font-semibold text-[#09090B] tabular-nums">{roleRating}/5</span>
                   </div>
                   <input
                     type="range"
@@ -885,7 +1269,7 @@ export function RecruiterInterviewsPage() {
                     max="5"
                     value={roleRating}
                     onChange={(e) => setRoleRating(parseInt(e.target.value, 10))}
-                    className="w-full accent-[#FF6B02]"
+                    className="w-full accent-[#18181B]"
                   />
                 </div>
               </div>
@@ -894,32 +1278,36 @@ export function RecruiterInterviewsPage() {
             {/* Strengths & Concerns */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-medium text-[#777777]">Key Strengths Demonstrated</label>
+                <label className="text-xs font-medium text-[#52525B]">Key Strengths Demonstrated</label>
                 <div className="flex gap-1.5 mt-1">
                   <input
                     type="text"
                     placeholder="e.g. Distributed cache depth"
                     value={strengthInput}
                     onChange={(e) => setStrengthInput(e.target.value)}
-                    className="flex-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-2 py-1 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+                    className="flex-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] px-2 py-1 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
                   />
                   <Button
                     type="button"
                     size="sm"
+                    variant="outline"
                     onClick={() => {
                       if (strengthInput.trim()) {
                         setStrengthsList((prev) => [...prev, strengthInput.trim()]);
                         setStrengthInput('');
                       }
                     }}
-                    className="bg-[#FFFFFF] border border-[#E5E5E5] text-xs h-7"
+                    className="text-xs h-7"
                   >
                     Add
                   </Button>
                 </div>
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {strengthsList.map((str, i) => (
-                    <span key={i} className="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded">
+                    <span
+                      key={i}
+                      className="text-[11px] bg-[#F4F4F5] text-[#09090B] border border-[#E4E4E7] px-2 py-0.5 rounded-full"
+                    >
                       {str}
                     </span>
                   ))}
@@ -927,32 +1315,36 @@ export function RecruiterInterviewsPage() {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-[#777777]">Key Concerns / Gaps</label>
+                <label className="text-xs font-medium text-[#52525B]">Key Concerns / Gaps</label>
                 <div className="flex gap-1.5 mt-1">
                   <input
                     type="text"
                     placeholder="e.g. Limited Kubernetes experience"
                     value={concernInput}
                     onChange={(e) => setConcernInput(e.target.value)}
-                    className="flex-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-2 py-1 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+                    className="flex-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] px-2 py-1 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
                   />
                   <Button
                     type="button"
                     size="sm"
+                    variant="outline"
                     onClick={() => {
                       if (concernInput.trim()) {
                         setConcernsList((prev) => [...prev, concernInput.trim()]);
                         setConcernInput('');
                       }
                     }}
-                    className="bg-[#FFFFFF] border border-[#E5E5E5] text-xs h-7"
+                    className="text-xs h-7"
                   >
                     Add
                   </Button>
                 </div>
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {concernsList.map((con, i) => (
-                    <span key={i} className="text-[10px] bg-rose-500/10 text-rose-400 border border-rose-500/20 px-1.5 py-0.5 rounded">
+                    <span
+                      key={i}
+                      className="text-[11px] bg-[#FFFFFF] text-[#52525B] border border-[#D4D4D8] px-2 py-0.5 rounded-full"
+                    >
                       {con}
                     </span>
                   ))}
@@ -962,34 +1354,36 @@ export function RecruiterInterviewsPage() {
 
             {/* Written Feedback */}
             <div>
-              <label className="text-xs font-medium text-[#777777]">Written Interview Assessment</label>
+              <label className="text-xs font-medium text-[#52525B]">Written Interview Assessment</label>
               <textarea
                 rows={3}
                 placeholder="Detailed notes on candidate technical depth, architecture choices, and teamwork..."
                 value={writtenFeedback}
                 onChange={(e) => setWrittenFeedback(e.target.value)}
-                className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg p-2.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+                className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] p-2.5 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
               />
             </div>
 
             {/* Final Hire Recommendation */}
             <div>
-              <label className="text-xs font-medium text-[#777777]">Hiring Recommendation</label>
-              <div className="grid grid-cols-4 gap-2 mt-1">
+              <label className="text-xs font-medium text-[#52525B]">Hiring Recommendation</label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1">
                 {(
                   [
-                    { key: 'strong_hire', label: 'Strong Hire', color: 'border-emerald-500 text-emerald-400 bg-emerald-500/10' },
-                    { key: 'hire', label: 'Hire', color: 'border-[#111111] text-[#111111] bg-[#111111]/10' },
-                    { key: 'no_hire', label: 'No Hire', color: 'border-amber-500 text-amber-400 bg-amber-500/10' },
-                    { key: 'strong_no_hire', label: 'Strong No Hire', color: 'border-rose-500 text-rose-400 bg-rose-500/10' },
+                    { key: 'strong_hire', label: 'Strong Hire' },
+                    { key: 'hire', label: 'Hire' },
+                    { key: 'no_hire', label: 'No Hire' },
+                    { key: 'strong_no_hire', label: 'Strong No Hire' },
                   ] as const
                 ).map((rec) => (
                   <button
                     key={rec.key}
                     type="button"
                     onClick={() => setRecommendation(rec.key)}
-                    className={`py-2 px-1 text-xs rounded-lg border font-bold transition-all ${
-                      recommendation === rec.key ? rec.color : 'bg-[#FFFFFF] border-[#E5E5E5] text-[#777777]'
+                    className={`py-2 px-2 text-xs rounded-[8px] border font-medium transition-colors ${
+                      recommendation === rec.key
+                        ? 'bg-[#18181B] border-[#18181B] text-[#FFFFFF]'
+                        : 'bg-[#FFFFFF] border-[#E4E4E7] text-[#52525B] hover:text-[#09090B]'
                     }`}
                   >
                     {rec.label}
@@ -998,12 +1392,12 @@ export function RecruiterInterviewsPage() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#E5E5E5]">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E4E7]">
               <Button
                 size="sm"
                 variant="ghost"
                 onClick={() => setFeedbackTarget(null)}
-                className="text-[#777777] text-xs"
+                className="text-xs"
               >
                 Cancel
               </Button>
@@ -1011,7 +1405,7 @@ export function RecruiterInterviewsPage() {
                 size="sm"
                 onClick={handleFeedbackSubmit}
                 disabled={submittingFeedback || !writtenFeedback.trim()}
-                className="bg-[#111111] text-white font-bold text-xs"
+                className="bg-[#18181B] text-[#FFFFFF] text-xs font-medium"
               >
                 {submittingFeedback ? 'Saving...' : 'Submit Evaluation'}
               </Button>
@@ -1025,28 +1419,30 @@ export function RecruiterInterviewsPage() {
         open={Boolean(outcomeTarget)}
         onClose={() => setOutcomeTarget(null)}
         maxWidth="sm"
-        className="max-w-md bg-[#F5F6F7] border-[#E5E5E5] text-[#111111]"
+        className="max-w-md bg-[#FFFFFF] border-[#E4E4E7] text-[#09090B]"
       >
         <div className="space-y-4">
-          <div className="border-b border-[#E5E5E5] pb-3">
-            <h2 className="text-lg font-bold text-[#111111]">Record Final Interview Outcome</h2>
-            <p className="text-xs text-[#777777] mt-0.5">
+          <div className="border-b border-[#E4E4E7] pb-3">
+            <h2 className="text-lg font-semibold text-[#09090B]">Record Final Interview Outcome</h2>
+            <p className="text-xs text-[#52525B] mt-0.5">
               Decide next step for {outcomeTarget?.applicationId?.candidateName}.
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
             {[
-              { key: 'passed', label: 'Select / Offer', color: 'border-emerald-500 text-emerald-400 bg-emerald-500/10' },
-              { key: 'on_hold', label: 'On Hold', color: 'border-amber-500 text-amber-400 bg-amber-500/10' },
-              { key: 'failed', label: 'Reject', color: 'border-rose-500 text-rose-400 bg-rose-500/10' },
+              { key: 'passed', label: 'Select / Offer' },
+              { key: 'on_hold', label: 'On Hold' },
+              { key: 'failed', label: 'Reject' },
             ].map((opt) => (
               <button
                 key={opt.key}
                 type="button"
                 onClick={() => setFinalDecision(opt.key as any)}
-                className={`py-2 text-xs rounded-lg border font-bold transition-all ${
-                  finalDecision === opt.key ? opt.color : 'bg-[#FFFFFF] border-[#E5E5E5] text-[#777777]'
+                className={`py-2 text-xs rounded-[8px] border font-medium transition-colors ${
+                  finalDecision === opt.key
+                    ? 'bg-[#18181B] border-[#18181B] text-[#FFFFFF]'
+                    : 'bg-[#FFFFFF] border-[#E4E4E7] text-[#52525B] hover:text-[#09090B]'
                 }`}
               >
                 {opt.label}
@@ -1055,22 +1451,22 @@ export function RecruiterInterviewsPage() {
           </div>
 
           <div>
-            <label className="text-xs font-medium text-[#777777]">Decision Notes</label>
+            <label className="text-xs font-medium text-[#52525B]">Decision Notes</label>
             <textarea
               rows={2}
               value={outcomeNote}
               onChange={(e) => setOutcomeNote(e.target.value)}
               placeholder="Summary rationale for hiring decision..."
-              className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg p-2 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+              className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] p-2 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#E5E5E5]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E4E7]">
             <Button
               size="sm"
               variant="ghost"
               onClick={() => setOutcomeTarget(null)}
-              className="text-[#777777] text-xs"
+              className="text-xs"
             >
               Cancel
             </Button>
@@ -1078,7 +1474,7 @@ export function RecruiterInterviewsPage() {
               size="sm"
               onClick={handleOutcomeSubmit}
               disabled={savingOutcome}
-              className="bg-[#111111] text-white font-bold text-xs"
+              className="bg-[#18181B] text-[#FFFFFF] text-xs font-medium"
             >
               {savingOutcome ? 'Saving...' : 'Confirm Decision'}
             </Button>

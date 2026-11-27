@@ -1,12 +1,18 @@
 import { createApp } from './app.js';
 import { connectDB } from './config/db.js';
 import { env } from './config/env.js';
+import { ensureDemoWorkspaceSeeded } from './services/demoSeed.service.js';
 
 async function bootstrap() {
   const app = createApp();
 
   // Connect to database
   await connectDB();
+
+  // Seed isolated demo workspace & account when enabled
+  if (env.DEMO_MODE_ENABLED) {
+    await ensureDemoWorkspaceSeeded();
+  }
 
   const server = app.listen(env.PORT, () => {
     console.log(`🚀 Hire Flow AI Server running on http://localhost:${env.PORT}`);

@@ -146,15 +146,15 @@ export function NotificationsPopover() {
   const getIcon = (type: NotificationItem['type']) => {
     switch (type) {
       case 'ai':
-        return <Sparkles className="w-4 h-4 text-[#111111]" />;
+        return <Sparkles className="w-4 h-4 text-[#09090B]" strokeWidth={1.75} />;
       case 'candidate':
-        return <UserCheck className="w-4 h-4 text-emerald-400" />;
+        return <UserCheck className="w-4 h-4 text-[#09090B]" strokeWidth={1.75} />;
       case 'interview':
-        return <Calendar className="w-4 h-4 text-[#FF8A33]" />;
+        return <Calendar className="w-4 h-4 text-[#09090B]" strokeWidth={1.75} />;
       case 'job':
-        return <Briefcase className="w-4 h-4 text-amber-400" />;
+        return <Briefcase className="w-4 h-4 text-[#52525B]" strokeWidth={1.75} />;
       default:
-        return <Mail className="w-4 h-4 text-indigo-400" />;
+        return <Mail className="w-4 h-4 text-[#52525B]" strokeWidth={1.75} />;
     }
   };
 
@@ -167,14 +167,14 @@ export function NotificationsPopover() {
           setOpen(!open);
           if (!open) fetchLiveNotifications();
         }}
-        className="relative text-[#777777] hover:text-[#111111]"
+        className="relative text-[#52525B] hover:text-[#09090B]"
         title="Notifications"
+        aria-label="Notifications"
       >
-        <Bell className="w-4 h-4" />
+        <Bell className="w-4 h-4" strokeWidth={1.75} />
         {unreadCount > 0 && (
           <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#111111] opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-[#111111]"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-[#18181B]"></span>
           </span>
         )}
       </Button>
@@ -186,14 +186,14 @@ export function NotificationsPopover() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 6 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[#E5E5E5]/80 bg-[#FFFFFF]/95 backdrop-blur-xl p-4 shadow-ios-md z-50 text-[#111111]"
+            className="absolute right-0 mt-2 w-80 sm:w-96 rounded-[12px] border border-[#E4E4E7] bg-[#FFFFFF] p-4 shadow-lg z-50 text-[#09090B]"
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-[#E5E5E5]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E4E4E7]">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-[#111111]">Notifications</span>
+                <span className="text-sm font-semibold text-[#09090B]">Notifications</span>
                 {unreadCount > 0 && (
-                  <Badge variant="default" size="sm" className="bg-[#111111] text-white font-bold">
+                  <Badge variant="default" size="sm" className="bg-[#18181B] text-[#FFFFFF] font-medium">
                     {unreadCount} new
                   </Badge>
                 )}
@@ -202,43 +202,43 @@ export function NotificationsPopover() {
                 {unreadCount > 0 && (
                   <button
                     onClick={markAllAsRead}
-                    className="text-[11px] text-[#777777] hover:text-[#111111] transition flex items-center gap-1 p-1"
+                    className="text-[11px] text-[#52525B] hover:text-[#09090B] transition flex items-center gap-1 p-1"
                     title="Mark all as read"
                   >
-                    <Check className="w-3 h-3 text-emerald-400" />
+                    <Check className="w-3 h-3 text-[#09090B]" strokeWidth={1.75} />
                     Read all
                   </button>
                 )}
                 {notifications.length > 0 && (
                   <button
                     onClick={clearAll}
-                    className="text-[11px] text-[#777777] hover:text-rose-400 transition p-1"
+                    className="text-[11px] text-[#52525B] hover:text-[#09090B] transition p-1"
                     title="Clear all"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="w-3 h-3" strokeWidth={1.75} />
                   </button>
                 )}
               </div>
             </div>
 
             {/* Filter Toggle */}
-            <div className="flex items-center gap-2 py-2 border-b border-[#E5E5E5] text-xs">
+            <div className="flex items-center gap-2 py-2 border-b border-[#E4E4E7] text-xs">
               <button
                 onClick={() => setFilter('all')}
-                className={`px-2 py-0.5 rounded-md font-medium transition ${
+                className={`px-2 py-0.5 rounded-[6px] font-medium transition ${
                   filter === 'all'
-                    ? 'bg-[#F5F6F7] text-[#111111] border border-[#E5E5E5]'
-                    : 'text-[#777777] hover:text-[#111111]'
+                    ? 'bg-[#F4F4F5] text-[#09090B] border border-[#E4E4E7]'
+                    : 'text-[#52525B] hover:text-[#09090B]'
                 }`}
               >
                 All ({notifications.length})
               </button>
               <button
                 onClick={() => setFilter('unread')}
-                className={`px-2 py-0.5 rounded-md font-medium transition ${
+                className={`px-2 py-0.5 rounded-[6px] font-medium transition ${
                   filter === 'unread'
-                    ? 'bg-[#F5F6F7] text-[#111111] border border-[#E5E5E5]'
-                    : 'text-[#777777] hover:text-[#111111]'
+                    ? 'bg-[#F4F4F5] text-[#09090B] border border-[#E4E4E7]'
+                    : 'text-[#52525B] hover:text-[#09090B]'
                 }`}
               >
                 Unread ({unreadCount})
@@ -246,9 +246,9 @@ export function NotificationsPopover() {
             </div>
 
             {/* Items List */}
-            <div className="max-h-72 overflow-y-auto divide-y divide-[#292532]/60 mt-1">
+            <div className="max-h-72 overflow-y-auto divide-y divide-[#E4E4E7] mt-1">
               {displayed.length === 0 ? (
-                <div className="py-8 text-center text-xs text-[#777777]">
+                <div className="py-8 text-center text-xs text-[#52525B]">
                   No notifications to display
                 </div>
               ) : (
@@ -256,34 +256,34 @@ export function NotificationsPopover() {
                   <div
                     key={n.id}
                     onClick={() => toggleRead(n.id)}
-                    className={`p-3 flex items-start gap-3 rounded-xl transition cursor-pointer hover:bg-[#F5F6F7] ${
-                      !n.read ? 'bg-[#111111]/5' : ''
+                    className={`p-3 flex items-start gap-3 rounded-[8px] transition cursor-pointer hover:bg-[#F4F4F5] ${
+                      !n.read ? 'bg-[#F4F4F5]/60' : ''
                     }`}
                   >
-                    <div className="mt-0.5 w-8 h-8 rounded-lg bg-[#F5F6F7] border border-[#E5E5E5] flex items-center justify-center shrink-0">
+                    <div className="mt-0.5 w-8 h-8 rounded-[8px] bg-[#F4F4F5] border border-[#E4E4E7] flex items-center justify-center shrink-0">
                       {getIcon(n.type)}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1 mb-0.5">
-                        <h4 className="text-xs font-semibold text-[#111111] truncate">
+                        <h4 className="text-xs font-semibold text-[#09090B] truncate">
                           {n.title}
                         </h4>
-                        <span className="text-[10px] text-[#777777] shrink-0 font-mono">
+                        <span className="text-[10px] text-[#52525B] shrink-0">
                           {n.time}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#777777] leading-snug line-clamp-2">
+                      <p className="text-[11px] text-[#52525B] leading-snug line-clamp-2">
                         {n.description}
                       </p>
                       {n.emailStatus && (
-                        <div className="mt-1 flex items-center gap-1 text-[10px] text-[#777777]">
-                          <Mail className="w-2.5 h-2.5 text-[#111111]" />
+                        <div className="mt-1 flex items-center gap-1 text-[10px] text-[#52525B]">
+                          <Mail className="w-2.5 h-2.5 text-[#09090B]" strokeWidth={1.75} />
                           <span>Email: {n.emailStatus}</span>
                         </div>
                       )}
                     </div>
                     {!n.read && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#111111] mt-1.5 shrink-0" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#18181B] mt-1.5 shrink-0" />
                     )}
                   </div>
                 ))

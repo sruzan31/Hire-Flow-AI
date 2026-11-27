@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { User, IUser, UserRole } from '../models/User.model.js';
 import { Workspace } from '../models/Workspace.model.js';
 import { Membership } from '../models/Membership.model.js';
+import { env } from '../config/env.js';
+import { ensureDemoWorkspaceSeeded } from '../services/demoSeed.service.js';
 import {
   generateAccessToken,
   createRefreshToken,
@@ -245,6 +247,110 @@ export async function login(req: Request, res: Response): Promise<void> {
   res.status(200).json({
     success: true,
     message: 'Login successful',
+    data: {
+      user: {
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        avatarUrl: user.avatarUrl,
+        activeWorkspaceId: user.activeWorkspaceId,
+      },
+      workspace: workspace
+        ? {
+            id: workspace._id.toString(),
+            name: workspace.name,
+            slug: workspace.slug,
+            companyName: workspace.companyName,
+          }
+        : null,
+      accessToken,
+    },
+  });
+}
+
+/**
+ * Returns whether Demo Mode is enabled and the demo recruiter email (never exposes password).
+ */
+export async function getDemoStatus(_req: Request, res: Response): Promise<void> {
+  res.status(200).json({
+    success: true,
+    data: {
+      enabled: env.DEMO_MODE_ENABLED,
+      email: env.DEMO_MODE_ENABLED ? env.DEMO_RECRUITER_EMAIL : null,
+    },
+  });
+}
+
+/**
+ * Authenticates the configured Demo Recruiter account through the standard bcrypt + JWT + cookie flow.
+ */
+export async function demoLogin(req: Request, res: Response): Promise<void> {
+  if (!env.DEMO_MODE_ENABLED) {
+    res.status(403).json({
+      success: false,
+      message: 'Demo access is disabled in this environment.',
+    });
+    return;
+  }
+
+  await ensureDemoWorkspaceSeeded();
+
+  const demoEmail = env.DEMO_RECRUITER_EMAIL.toLowerCase().trim();
+  const user = await User.findOne({ email: demoEmail }).select('+passwordHash');
+  if (!user) {
+    res.status(500).json({
+      success: false,
+      message: 'Demo recruiter account is unavailable.',
+    });
+    return;
+  }
+
+  const isPasswordValid = await user.comparePassword(env.DEMO_RECRUITER_PASSWORD);
+  if (!isPasswordValid) {
+    res.status(401).json({
+      success: false,
+      message: 'Demo account credentials verification failed.',
+    });
+    return;
+  }
+
+  user.lastLoginAt = new Date();
+  await user.save();
+
+  let workspace = null;
+  if (user.activeWorkspaceId) {
+    workspace = await Workspace.findById(user.activeWorkspaceId);
+  }
+  if (!workspace) {
+    const membership = await Membership.findOne({
+      userId: user._id,
+      status: 'active',
+    }).populate('workspaceId');
+
+    if (membership && membership.workspaceId) {
+      workspace = membership.workspaceId as any;
+      user.activeWorkspaceId = workspace._id;
+      await user.save();
+    }
+  }
+
+  const accessToken = generateAccessToken({
+    userId: user._id.toString(),
+    email: user.email,
+    role: user.role,
+    workspaceId: workspace?._id?.toString(),
+  });
+
+  const ipAddress = req.ip || req.socket.remoteAddress || '';
+  const userAgent = req.headers['user-agent'] || '';
+  const refreshToken = await createRefreshToken(user._id, workspace?._id, ipAddress, userAgent);
+
+  setAuthCookies(res, accessToken, refreshToken);
+
+  res.status(200).json({
+    success: true,
+    message: 'Demo login successful',
     data: {
       user: {
         id: user._id.toString(),

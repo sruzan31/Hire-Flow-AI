@@ -44,6 +44,18 @@
     --surface-header: 0 0% 100%;
     --surface-elevated: 0 0% 100%;
     --surface-active: 0 0% 93%;
+
+    /* Monochrome Enterprise Recruiter Tokens */
+    --bg: #FAFAFA;
+    --surface: #FFFFFF;
+    --surface-muted: #F4F4F5;
+    --border-hex: #E4E4E7;
+    --border-strong: #D4D4D8;
+    --text: #09090B;
+    --text-secondary: #52525B;
+    --text-muted: #A1A1AA;
+    --primary-hex: #18181B;
+    --primary-fg-hex: #FFFFFF;
   }
 
   .dark {
@@ -170,6 +182,7 @@ pre,
   0% {
     transform: translate3d(0, 0, 0);
   }
+
   100% {
     transform: translate3d(-50%, 0, 0);
   }
@@ -205,7 +218,7 @@ pre,
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid rgba(229, 229, 229, 0.85);
-  box-shadow: 
+  box-shadow:
     0 1px 3px 0 rgba(0, 0, 0, 0.04),
     0 4px 14px -2px rgba(0, 0, 0, 0.03),
     inset 0 1px 1px 0 rgba(255, 255, 255, 0.9);
@@ -215,7 +228,7 @@ pre,
 .marquee-card:hover {
   transform: translateY(-4px) scale(1.015);
   border-color: rgba(17, 17, 17, 0.35);
-  box-shadow: 
+  box-shadow:
     0 12px 30px -4px rgba(0, 0, 0, 0.08),
     0 4px 12px -2px rgba(0, 0, 0, 0.04),
     inset 0 1.5px 2px 0 rgba(255, 255, 255, 1);

@@ -35,6 +35,10 @@ const envSchema = z.object({
   // Optional remote Python resume-parser service URL (for split Render deployment)
   RESUME_PARSER_URL: z.string().optional().default(''),
   MAX_RESUME_SIZE_MB: z.string().transform(Number).default('10'),
+  // Demo Recruiter Account Configuration (configurable for production)
+  DEMO_MODE_ENABLED: z.string().transform((v) => v === 'true' || v === '1').default('true'),
+  DEMO_RECRUITER_EMAIL: z.string().default('recruiter.demo@hireflow.ai'),
+  DEMO_RECRUITER_PASSWORD: z.string().default('Demo@12345'),
 });
 
 const parsed = envSchema.safeParse(process.env);

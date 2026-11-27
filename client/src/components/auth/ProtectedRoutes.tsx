@@ -34,8 +34,9 @@ export function RecruiterRoute({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Skeleton className="h-12 w-12 rounded-2xl" />
+      <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center gap-3 p-4">
+        <Skeleton className="h-10 w-10 rounded-[10px]" />
+        <p className="text-xs font-medium text-[#52525B]">Loading recruiter workspace...</p>
       </div>
     );
   }

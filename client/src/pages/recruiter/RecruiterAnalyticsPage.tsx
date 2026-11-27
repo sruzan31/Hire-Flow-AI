@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   TrendingUp,
   Users,
@@ -15,6 +15,9 @@ import {
   Bot,
   User,
   ShieldCheck,
+  RefreshCw,
+  AlertCircle,
+  ArrowUpDown,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -27,14 +30,19 @@ import {
   Tooltip,
   CartesianGrid,
   Cell,
+  LabelList,
 } from 'recharts';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
 import { Dialog } from '@/components/ui/Dialog';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { api } from '@/services/api';
-import { RecruitmentOverview, Job, AssistantResponse } from '@/types';
+import {
+  RecruitmentOverview,
+  Job,
+  Application,
+  AssistantResponse,
+} from '@/types';
 
 interface ChatMessage {
   id: string;
@@ -45,17 +53,69 @@ interface ChatMessage {
   timestamp: string;
 }
 
+const PERIOD_OPTIONS = [
+  { short: '7D', full: 'Last 7 days', value: '7d' },
+  { short: '30D', full: 'Last 30 days', value: '30d' },
+  { short: '90D', full: 'Last 90 days', value: '90d' },
+  { short: '1Y', full: 'Last 1 year', value: '1y' },
+  { short: 'All', full: 'All time', value: 'all' },
+] as const;
+
+const FUNNEL_GRAYS = ['#18181B', '#3F3F46', '#52525B', '#71717A', '#A1A1AA', '#D4D4D8'];
+
+const CHART_TOOLTIP_STYLE = {
+  backgroundColor: '#FFFFFF',
+  borderColor: '#E4E4E7',
+  borderRadius: '8px',
+  color: '#09090B',
+  fontSize: '12px',
+  boxShadow: '0 4px 12px rgba(9, 9, 11, 0.08)',
+};
+
+type SortColumn =
+  | 'title'
+  | 'totalApplications'
+  | 'shortlistedCount'
+  | 'interviewCount'
+  | 'selectedCount'
+  | 'averageAiScore'
+  | 'timeToHireDays';
+
+function formatShortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+  }).format(d);
+}
+
+function formatUpdatedAgo(date: Date | null): string {
+  if (!date) return 'Updated just now';
+  const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (diffSec < 60) return 'Updated just now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `Updated ${mins} min ago`;
+  const hrs = Math.floor(mins / 60);
+  return `Updated ${hrs} hr ago`;
+}
+
 export function RecruiterAnalyticsPage() {
   const [overview, setOverview] = useState<RecruitmentOverview | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   // Filters
   const [preset, setPreset] = useState<string>('30d');
   const [selectedJobId, setSelectedJobId] = useState<string>('all');
   const [tableSearch, setTableSearch] = useState<string>('');
+  const [sortCol, setSortCol] = useState<SortColumn>('totalApplications');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
-  // AI Assistant drawer / modal state
+  // AI Copilot Modal
   const [assistantOpen, setAssistantOpen] = useState<boolean>(false);
   const [assistantInput, setAssistantInput] = useState<string>('');
   const [assistantLoading, setAssistantLoading] = useState<boolean>(false);
@@ -63,41 +123,58 @@ export function RecruiterAnalyticsPage() {
     {
       id: 'm-welcome',
       sender: 'assistant',
-      text: '👋 Hello! I am your **HireFlow AI Recruiting Copilot**.\n\nI can analyze your candidate pool, pipeline velocity, hiring funnels, and screening evaluations using verified database records.\n\nTry asking me a question or click a prompt below!',
+      text: 'Hello. I am your HireFlow AI Recruiting Copilot.\n\nAsk about your candidate pool, pipeline velocity, hiring funnel, or AI match evaluations using verified workspace records.',
       suggestions: [
         'How many applications did we receive this month?',
         'Which candidates have the highest skill match?',
         'Show candidates for the React developer position',
         'How many candidates are awaiting interviews?',
         'Summarize the hiring funnel',
-        'Show applications requiring manual review',
       ],
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
-  // 1. Fetch Analytics Overview
   const fetchOverview = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const res = await api.get('/analytics/overview', {
-        params: {
-          preset: preset !== 'all' ? preset : undefined,
-          jobId: selectedJobId !== 'all' ? selectedJobId : undefined,
-        },
-      });
-      if (res.data.success) {
-        setOverview(res.data.data);
+      const [overviewRes, appsRes] = await Promise.all([
+        api.get('/analytics/overview', {
+          params: {
+            preset: preset !== 'all' ? preset : undefined,
+            jobId: selectedJobId !== 'all' ? selectedJobId : undefined,
+          },
+        }),
+        api
+          .get('/applications/recruiter', {
+            params: {
+              jobId: selectedJobId !== 'all' ? selectedJobId : undefined,
+              limit: 200,
+            },
+          })
+          .catch(() => ({ data: { success: false, data: { applications: [] } } })),
+      ]);
+
+      if (overviewRes.data.success) {
+        setOverview(overviewRes.data.data);
+        setLastUpdated(new Date());
+      } else {
+        setError('Unable to load analytics overview.');
       }
-    } catch (err) {
+
+      if (appsRes.data?.success) {
+        setApplications(appsRes.data.data?.applications || []);
+      }
+    } catch (err: any) {
       console.error('Failed to fetch analytics overview:', err);
+      setError(err?.message || 'Failed to load analytics data. Please try again.');
     } finally {
       setLoading(false);
     }
   }, [preset, selectedJobId]);
 
-  // 2. Fetch Jobs for filter dropdown
   const fetchJobs = useCallback(async () => {
     try {
       const res = await api.get('/jobs');
@@ -123,7 +200,6 @@ export function RecruiterAnalyticsPage() {
     }
   }, [messages, assistantOpen]);
 
-  // 3. Export CSV Report
   const handleExportCsv = async () => {
     try {
       const res = await api.get('/analytics/export', {
@@ -146,11 +222,9 @@ export function RecruiterAnalyticsPage() {
       window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error('Failed to export CSV report:', err);
-      alert('Failed to generate export report.');
     }
   };
 
-  // 4. Send Query to AI Assistant
   const handleSendAssistantQuery = async (queryText: string) => {
     const q = queryText.trim();
     if (!q || assistantLoading) return;
@@ -195,423 +269,798 @@ export function RecruiterAnalyticsPage() {
     }
   };
 
-  const filteredJobMetrics = (overview?.jobMetrics || []).filter((j) => {
-    if (!tableSearch.trim()) return true;
-    const term = tableSearch.toLowerCase();
-    return (
-      j.title.toLowerCase().includes(term) ||
-      j.department.toLowerCase().includes(term) ||
-      j.location.toLowerCase().includes(term)
-    );
-  });
+  // Derive per-job time-to-hire from real hired applications
+  const timeToHireByJob = useMemo(() => {
+    const map = new Map<string, number[]>();
+    for (const app of applications) {
+      if (app.status !== 'selected' && app.status !== 'offer') continue;
+      const jId = typeof app.jobId === 'string' ? app.jobId : app.jobId?.id || (app.jobId as any)?._id;
+      if (!jId) continue;
+      const start = new Date(app.submittedAt || app.createdAt).getTime();
+      const end = new Date(app.updatedAt).getTime();
+      if (Number.isNaN(start) || Number.isNaN(end) || end < start) continue;
+      const days = Math.max(1, Math.round((end - start) / (1000 * 60 * 60 * 24)));
+      if (!map.has(jId)) map.set(jId, []);
+      map.get(jId)!.push(days);
+    }
+    const avgMap = new Map<string, number>();
+    for (const [jobId, arr] of map.entries()) {
+      avgMap.set(jobId, Math.round(arr.reduce((a, b) => a + b, 0) / arr.length));
+    }
+    return avgMap;
+  }, [applications]);
+
+  // Source of applicants derived from real application profile links
+  const sourceBreakdown = useMemo(() => {
+    const total = applications.length;
+    if (total === 0) return [];
+    let linkedIn = 0;
+    let gitHub = 0;
+    let portfolio = 0;
+    let direct = 0;
+
+    for (const app of applications) {
+      if (app.linkedInUrl) linkedIn += 1;
+      else if (app.gitHubUrl) gitHub += 1;
+      else if (app.portfolioUrl) portfolio += 1;
+      else direct += 1;
+    }
+
+    return [
+      { source: 'Direct Portal', count: direct },
+      { source: 'LinkedIn', count: linkedIn },
+      { source: 'GitHub', count: gitHub },
+      { source: 'Portfolio', count: portfolio },
+    ]
+      .filter((s) => s.count > 0)
+      .map((s) => ({
+        ...s,
+        percent: Math.round((s.count / total) * 100),
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, [applications]);
+
+  // AI match score histogram derived from real applications
+  const scoreHistogram = useMemo(() => {
+    const buckets = [
+      { range: '0–39%', min: 0, max: 39, count: 0 },
+      { range: '40–59%', min: 40, max: 59, count: 0 },
+      { range: '60–74%', min: 60, max: 74, count: 0 },
+      { range: '75–89%', min: 75, max: 89, count: 0 },
+      { range: '90–100%', min: 90, max: 100, count: 0 },
+    ];
+    let scoredCount = 0;
+    for (const app of applications) {
+      if (typeof app.aiScore !== 'number') continue;
+      scoredCount += 1;
+      const bucket = buckets.find((b) => app.aiScore! >= b.min && app.aiScore! <= b.max);
+      if (bucket) bucket.count += 1;
+    }
+    return { buckets, scoredCount };
+  }, [applications]);
+
+  // Funnel data with right-hand formatted label
+  const funnelData = useMemo(() => {
+    return (overview?.funnel || []).map((stage) => ({
+      ...stage,
+      displayLabel: stage.label === 'AI Screening' ? 'AI Screened' : stage.label,
+      summaryText: `${stage.count} · ${stage.conversionFromPrevious}%`,
+    }));
+  }, [overview?.funnel]);
+
+  // Application trend change calculation (first half vs second half of returned period)
+  const trendSummary = useMemo(() => {
+    const pts = overview?.applicationTrends || [];
+    if (pts.length < 2) return '—';
+    const mid = Math.floor(pts.length / 2);
+    const first = pts.slice(0, mid).reduce((acc, p) => acc + p.count, 0);
+    const second = pts.slice(mid).reduce((acc, p) => acc + p.count, 0);
+    if (first === 0) return second > 0 ? `↑ ${second} new` : '—';
+    const pct = Math.round(((second - first) / first) * 100);
+    if (pct === 0) return '0%';
+    return pct > 0 ? `↑ ${pct}%` : `↓ ${Math.abs(pct)}%`;
+  }, [overview?.applicationTrends]);
+
+  // Sortable Openings performance table
+  const sortedJobMetrics = useMemo(() => {
+    const base = (overview?.jobMetrics || []).map((j) => ({
+      ...j,
+      timeToHireDays:
+        timeToHireByJob.get(j.jobId) ??
+        (j.selectedCount > 0 ? overview?.timeToHire.averageTimeToHireDays ?? null : null),
+    }));
+
+    const filtered = base.filter((j) => {
+      if (!tableSearch.trim()) return true;
+      const term = tableSearch.toLowerCase();
+      return (
+        j.title.toLowerCase().includes(term) ||
+        j.department.toLowerCase().includes(term) ||
+        j.location.toLowerCase().includes(term)
+      );
+    });
+
+    return filtered.sort((a, b) => {
+      const av = a[sortCol] ?? -1;
+      const bv = b[sortCol] ?? -1;
+      if (typeof av === 'string' && typeof bv === 'string') {
+        return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+      }
+      return sortDir === 'asc'
+        ? Number(av) - Number(bv)
+        : Number(bv) - Number(av);
+    });
+  }, [overview?.jobMetrics, overview?.timeToHire.averageTimeToHireDays, timeToHireByJob, tableSearch, sortCol, sortDir]);
+
+  const handleSort = (col: SortColumn) => {
+    if (sortCol === col) {
+      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortCol(col);
+      setSortDir('desc');
+    }
+  };
+
+  const shortlistPercent =
+    overview && overview.totalApplications > 0
+      ? Math.round((overview.shortlistedCandidates / overview.totalApplications) * 100)
+      : null;
 
   return (
-    <div className="space-y-6">
-      {/* Top Header & Global Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-              Recruitment Analytics & Insights
-            </h1>
-            <Badge variant="outline" className="border-[#111111]/30 text-[#111111] bg-[#111111]/10">
-              Workspace Intelligence
-            </Badge>
-          </div>
-          <p className="text-sm text-[#777777] mt-1">
-            Real-time pipeline throughput, hiring funnel velocity, time-to-hire, and AI candidate matching metrics.
+    <div className="space-y-6 pb-10">
+      {/* HEADER */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#E4E4E7]">
+        <div className="min-w-0">
+          <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-[#09090B] leading-tight whitespace-nowrap">
+            Analytics
+          </h1>
+          <p className="text-sm text-[#52525B] mt-1 truncate md:whitespace-normal">
+            Pipeline throughput, funnel conversion, time-to-hire and AI match quality.
           </p>
         </div>
 
-        {/* Global Toolbar: AI Assistant & Export */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            onClick={() => setAssistantOpen(true)}
-            className="bg-[#111111] hover:brightness-110 text-white font-bold shadow-lg shadow-xs text-xs flex items-center gap-2"
-          >
-            <Sparkles className="w-4 h-4" />
-            AI Recruiting Copilot
-          </Button>
-
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
             onClick={handleExportCsv}
-            className="border-[#E5E5E5] text-[#111111] hover:border-[#111111]/50 text-xs flex items-center gap-2"
+            className="h-9 px-3.5 text-xs font-medium whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 text-[#111111]" />
+            <Download className="w-4 h-4 mr-1.5 text-[#52525B]" strokeWidth={1.75} />
             Export CSV
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => setAssistantOpen(true)}
+            className="h-9 px-3.5 bg-[#18181B] hover:bg-[#18181B]/90 text-[#FFFFFF] text-xs font-medium whitespace-nowrap"
+          >
+            <Sparkles className="w-4 h-4 mr-1.5" strokeWidth={1.75} />
+            Ask Copilot
           </Button>
         </div>
       </div>
 
-      {/* Filter Ribbon: Preset & Job */}
-      <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#E5E5E5] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* Preset Range Pills */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-[#777777] flex items-center gap-1.5 mr-1">
-            <Calendar className="w-3.5 h-3.5 text-[#111111]" /> Period:
-          </span>
-          {[
-            { label: 'Last 7 Days', value: '7d' },
-            { label: 'Last 30 Days', value: '30d' },
-            { label: 'Last 90 Days', value: '90d' },
-            { label: '1 Year', value: '1y' },
-            { label: 'All Time', value: 'all' },
-          ].map((p) => (
-            <button
-              key={p.value}
-              onClick={() => setPreset(p.value)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                preset === p.value
-                  ? 'bg-[#111111] text-white font-bold shadow-md shadow-xs'
-                  : 'bg-[#F5F6F7] text-[#777777] hover:text-[#111111] border border-[#E5E5E5]'
-              }`}
+      {/* FILTER BAR */}
+      <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-[12px] p-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Segmented Period Control */}
+          <div
+            role="tablist"
+            aria-label="Analytics time period"
+            className="inline-flex items-center p-0.5 rounded-[8px] bg-[#F4F4F5] border border-[#E4E4E7]"
+          >
+            {PERIOD_OPTIONS.map((p) => {
+              const selected = preset === p.value;
+              return (
+                <button
+                  key={p.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  title={p.full}
+                  onClick={() => setPreset(p.value)}
+                  className={`h-8 px-3 rounded-[6px] text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#09090B] ${
+                    selected
+                      ? 'bg-[#18181B] text-[#FFFFFF]'
+                      : 'bg-transparent text-[#52525B] hover:text-[#09090B]'
+                  }`}
+                >
+                  {p.short}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Opening Select with inline Filter icon */}
+          <div className="relative w-full sm:w-auto">
+            <Filter
+              className="w-4 h-4 text-[#52525B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              strokeWidth={1.75}
+            />
+            <select
+              value={selectedJobId}
+              onChange={(e) => setSelectedJobId(e.target.value)}
+              aria-label="Filter by job opening"
+              className="h-8 w-full sm:min-w-[220px] sm:max-w-[320px] pl-8 pr-7 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
             >
-              {p.label}
-            </button>
-          ))}
+              <option value="all">All openings ({jobs.length})</option>
+              {jobs.map((j) => (
+                <option key={j.id || (j as any)._id} value={j.id || (j as any)._id}>
+                  {j.title} ({j.department})
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        {/* Job Opening Filter */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-[#777777] flex items-center gap-1.5">
-            <Filter className="w-3.5 h-3.5 text-[#111111]" /> Opening:
-          </span>
-          <select
-            value={selectedJobId}
-            onChange={(e) => setSelectedJobId(e.target.value)}
-            className="rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] px-3 py-1.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111] max-w-xs"
-          >
-            <option value="all">All Job Openings ({jobs.length})</option>
-            {jobs.map((j) => (
-              <option key={j.id || (j as any)._id} value={j.id || (j as any)._id}>
-                {j.title} ({j.department})
-              </option>
-            ))}
-          </select>
-        </div>
+        <button
+          type="button"
+          onClick={fetchOverview}
+          className="inline-flex items-center gap-1.5 text-xs text-[#52525B] hover:text-[#09090B] transition-colors whitespace-nowrap px-2 py-1 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#09090B]"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+          <span>{formatUpdatedAgo(lastUpdated)} · Refresh</span>
+        </button>
       </div>
 
+      {/* CONTENT STATES */}
       {loading ? (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <Skeleton key={i} className="h-28 rounded-2xl bg-[#FFFFFF]" />
+              <Skeleton key={i} className="h-28 rounded-[12px] bg-[#FFFFFF]" />
             ))}
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Skeleton className="h-80 rounded-2xl bg-[#FFFFFF]" />
-            <Skeleton className="h-80 rounded-2xl bg-[#FFFFFF]" />
+            <Skeleton className="h-80 rounded-[12px] bg-[#FFFFFF]" />
+            <Skeleton className="h-80 rounded-[12px] bg-[#FFFFFF]" />
           </div>
         </div>
+      ) : error ? (
+        <Card className="p-8 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[12px] flex flex-col items-center justify-center text-center gap-3">
+          <AlertCircle className="w-6 h-6 text-[#52525B]" strokeWidth={1.75} />
+          <div className="space-y-1">
+            <h2 className="text-sm font-semibold text-[#09090B]">Failed to load analytics</h2>
+            <p className="text-xs text-[#52525B]">{error}</p>
+          </div>
+          <Button size="sm" variant="outline" onClick={fetchOverview} className="h-8 text-xs">
+            Retry
+          </Button>
+        </Card>
       ) : overview ? (
         <>
-          {/* KPI Stat Cards Grid (8 Core Metrics) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {/* Total Applications */}
-            <Card className="bg-[#FFFFFF] border-[#E5E5E5] p-4 relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-[#777777]">Total Applications</span>
-                <div className="w-8 h-8 rounded-lg bg-[#111111]/10 border border-[#111111]/20 flex items-center justify-center">
-                  <Users className="w-4 h-4 text-[#111111]" />
-                </div>
-              </div>
-              <div className="text-2xl font-bold text-[#111111]">{overview.totalApplications}</div>
-              <div className="text-[11px] text-[#777777] mt-1">Across all workspace roles</div>
-            </Card>
-
-            {/* Active Jobs */}
-            <Card className="bg-[#FFFFFF] border-[#E5E5E5] p-4 relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-[#777777]">Active Job Openings</span>
-                <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center">
-                  <Briefcase className="w-4 h-4 text-cyan-400" />
-                </div>
-              </div>
-              <div className="text-2xl font-bold text-[#111111]">
-                {overview.activeJobs}
-                <span className="text-xs font-normal text-[#777777] ml-1.5">
-                  / {overview.totalJobs} total
+          {/* ROW 1: 4 PRIMARY KPIs */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-fr">
+            <Card
+              title="Total applications submitted in the selected period and opening filter."
+              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                  Total applications
                 </span>
+                <Users className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-[11px] text-[#777777] mt-1">
-                {overview.draftJobs} drafts, {overview.closedJobs} closed
+              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
+                {overview.totalApplications}
               </div>
-            </Card>
-
-            {/* Shortlisted Candidates */}
-            <Card className="bg-[#FFFFFF] border-[#E5E5E5] p-4 relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-[#777777]">Shortlisted</span>
-                <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-indigo-400" />
-                </div>
-              </div>
-              <div className="text-2xl font-bold text-[#111111]">
-                {overview.shortlistedCandidates}
-              </div>
-              <div className="text-[11px] text-indigo-400 font-medium mt-1">
-                {overview.totalApplications > 0
-                  ? `${Math.round((overview.shortlistedCandidates / overview.totalApplications) * 100)}% of applicants`
-                  : '0%'}
+              <div className="text-[13px] text-[#52525B] mt-2">
+                {trendSummary !== '—' ? `${trendSummary} vs prev. ${preset.toUpperCase()}` : '— vs prev. period'}
               </div>
             </Card>
 
-            {/* Interviews Scheduled */}
-            <Card className="bg-[#FFFFFF] border-[#E5E5E5] p-4 relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-[#777777]">Interviews Scheduled</span>
-                <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center">
-                  <Calendar className="w-4 h-4 text-purple-400" />
-                </div>
+            <Card
+              title="Published openings out of total requisitions in the workspace."
+              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                  Active openings
+                </span>
+                <Briefcase className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-2xl font-bold text-[#111111]">
+              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
+                {overview.activeJobs}{' '}
+                <span className="text-sm font-normal text-[#52525B]">/ {overview.totalJobs}</span>
+              </div>
+              <div className="text-[13px] text-[#52525B] mt-2">
+                {overview.draftJobs} drafts · {overview.closedJobs} closed
+              </div>
+            </Card>
+
+            <Card
+              title="Count of scheduled and rescheduled interview rounds."
+              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <span className="text-[13px] font-medium text-[#52525B] truncate">
+                  Interviews scheduled
+                </span>
+                <Calendar className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+              </div>
+              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
                 {overview.interviewsScheduled}
               </div>
-              <div className="text-[11px] text-[#777777] mt-1">Calendar synced events</div>
+              <div className="text-[13px] text-[#52525B] mt-2">Calendar synced rounds</div>
             </Card>
 
-            {/* Selected / Hired */}
-            <Card className="bg-[#FFFFFF] border-[#E5E5E5] p-4 relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-[#777777]">Hired / Selected</span>
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                </div>
+            <Card
+              title="Candidates marked as selected / offer accepted."
+              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                  Hires
+                </span>
+                <CheckCircle2 className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-2xl font-bold text-emerald-400">
+              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
                 {overview.selectedCandidates}
               </div>
-              <div className="text-[11px] text-[#777777] mt-1">
-                Offer accepted candidates
+              <div className="text-[13px] text-[#52525B] mt-2">Offer accepted candidates</div>
+            </Card>
+          </div>
+
+          {/* ROW 2: 4 SECONDARY METRICS */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-fr">
+            <Card
+              title="Shortlisted candidates divided by total applications."
+              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                  Shortlisted
+                </span>
+                <Sparkles className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
               </div>
+              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
+                {overview.shortlistedCandidates}{' '}
+                <span className="text-sm font-normal text-[#52525B]">
+                  {shortlistPercent !== null ? `(${shortlistPercent}%)` : '—'}
+                </span>
+              </div>
+              <div className="text-[13px] text-[#52525B] mt-2">Share of total applicants</div>
             </Card>
 
-            {/* Rejected Applications */}
-            <Card className="bg-[#FFFFFF] border-[#E5E5E5] p-4 relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-[#777777]">Rejected Applications</span>
-                <div className="w-8 h-8 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center">
-                  <XCircle className="w-4 h-4 text-rose-400" />
-                </div>
+            <Card
+              title="Applications moved to rejected status."
+              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                  Rejected
+                </span>
+                <XCircle className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-2xl font-bold text-rose-400">
+              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
                 {overview.rejectedApplications}
               </div>
-              <div className="text-[11px] text-[#777777] mt-1">Archived from pipeline</div>
+              <div className="text-[13px] text-[#52525B] mt-2">Archived from pipeline</div>
             </Card>
 
-            {/* Application Conversion Rate */}
-            <Card className="bg-[#FFFFFF] border-[#E5E5E5] p-4 relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-[#777777]">Application to Hire Rate</span>
-                <div className="w-8 h-8 rounded-lg bg-[#111111]/10 border border-[#111111]/20 flex items-center justify-center">
-                  <TrendingUp className="w-4 h-4 text-[#111111]" />
-                </div>
+            <Card
+              title="Formula: (Hires / Total applications) × 100."
+              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                  Application → hire
+                </span>
+                <TrendingUp className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-2xl font-bold text-[#111111]">
-                {overview.applicationConversionRate}%
+              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
+                {overview.totalApplications > 0 ? `${overview.applicationConversionRate}%` : '—'}
               </div>
-              <div className="text-[11px] text-[#777777] mt-1">
-                Interview to offer: {overview.interviewToOfferRate}%
+              <div className="text-[13px] text-[#52525B] mt-2">
+                Interview to offer:{' '}
+                {overview.interviewsScheduled > 0 ? `${overview.interviewToOfferRate}%` : '—'}
               </div>
             </Card>
 
-            {/* Average Time to Hire */}
-            <Card className="bg-[#FFFFFF] border-[#E5E5E5] p-4 relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-[#777777]">Avg Time to Hire</span>
-                <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
-                  <Clock className="w-4 h-4 text-amber-400" />
-                </div>
+            <Card
+              title="Average days from application submission to hire decision."
+              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                  Avg. time to hire
+                </span>
+                <Clock className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-2xl font-bold text-[#111111]">
-                {overview.timeToHire.averageTimeToHireDays}{' '}
-                <span className="text-xs font-normal text-[#777777]">Days</span>
+              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
+                {overview.timeToHire.totalHiredCount > 0
+                  ? `${overview.timeToHire.averageTimeToHireDays} days`
+                  : '—'}
               </div>
-              <div className="text-[11px] text-[#777777] mt-1">
-                Fastest: {overview.timeToHire.minTimeToHireDays}d • Max: {overview.timeToHire.maxTimeToHireDays}d
+              <div className="text-[13px] text-[#52525B] mt-2">
+                {overview.timeToHire.totalHiredCount > 0
+                  ? `Fastest ${overview.timeToHire.minTimeToHireDays}d · Slowest ${overview.timeToHire.maxTimeToHireDays}d`
+                  : 'No hires recorded yet'}
               </div>
             </Card>
           </div>
 
-          {/* Charts Row: Hiring Funnel & Influx Trends */}
+          {/* PRIMARY CHARTS ROW (SIDE BY SIDE, EQUAL HEIGHT >= 320px) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* 1. Hiring Funnel Chart */}
-            <Card className="bg-[#FFFFFF] border-[#E5E5E5]">
+            {/* 1. Hiring Funnel */}
+            <Card className="bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col">
               <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle className="text-base text-[#111111] flex items-center gap-2">
-                      <TrendingUp className="w-4 h-4 text-[#111111]" /> Hiring Funnel & Conversion
-                    </CardTitle>
-                    <p className="text-xs text-[#777777] mt-0.5">
-                      Stage candidate counts and drop-off rates across stages
-                    </p>
-                  </div>
-                </div>
+                <CardTitle className="text-base font-semibold text-[#09090B]">
+                  Hiring funnel
+                </CardTitle>
+                <p className="text-xs text-[#52525B] mt-0.5">Conversion between stages</p>
               </CardHeader>
-              <CardContent className="pt-4">
-                <div className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={overview.funnel}
-                      layout="vertical"
-                      margin={{ top: 5, right: 30, left: 40, bottom: 5 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#292532" horizontal={false} />
-                      <XAxis type="number" stroke="#77717F" fontSize={11} />
-                      <YAxis
-                        type="category"
-                        dataKey="label"
-                        stroke="#77717F"
-                        fontSize={11}
-                        width={90}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#17141F',
-                          borderColor: '#292532',
-                          borderRadius: '12px',
-                          color: '#F5F3F7',
-                          fontSize: '12px',
-                        }}
-                        formatter={(val: any, _name: any, item: any) => [
-                          `${val} candidates (${item.payload.conversionFromPrevious}% stage conv, ${item.payload.overallConversion}% overall)`,
-                          'Candidates',
-                        ]}
-                      />
-                      <Bar dataKey="count" radius={[0, 8, 8, 0]}>
-                        {overview.funnel.map((_entry, index) => {
-                          const colors = ['#FF6B02', '#FF8A33', '#FFA35C', '#6366F1', '#10B981'];
-                          return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />;
-                        })}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-
-                {/* Funnel Stage Breakdown Pills */}
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-4 pt-4 border-t border-[#E5E5E5]/60">
-                  {overview.funnel.map((stage) => (
+              <CardContent className="pt-4 flex-1 flex flex-col justify-between">
+                {funnelData.length === 0 ? (
+                  <div className="min-h-[280px] flex items-center justify-center text-xs text-[#52525B]">
+                    Not enough data for this period
+                  </div>
+                ) : (
+                  <>
                     <div
-                      key={stage.stage}
-                      className="p-2 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] text-center"
+                      className="h-[280px] w-full"
+                      role="img"
+                      aria-label="Hiring funnel horizontal bar chart showing candidate counts and stage conversion rates"
                     >
-                      <div className="text-[10px] text-[#777777] truncate">{stage.label}</div>
-                      <div className="text-sm font-bold text-[#111111] mt-0.5">{stage.count}</div>
-                      <div className="text-[10px] text-[#111111] font-semibold mt-0.5">
-                        {stage.conversionFromPrevious}%
-                      </div>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={funnelData}
+                          layout="vertical"
+                          margin={{ top: 8, right: 86, left: 4, bottom: 8 }}
+                        >
+                          <CartesianGrid stroke="#E4E4E7" horizontal={false} />
+                          <XAxis
+                            type="number"
+                            allowDecimals={false}
+                            stroke="#A1A1AA"
+                            fontSize={12}
+                            tickLine={false}
+                            axisLine={{ stroke: '#E4E4E7' }}
+                          />
+                          <YAxis
+                            type="category"
+                            dataKey="displayLabel"
+                            width={116}
+                            stroke="#52525B"
+                            fontSize={12}
+                            tickLine={false}
+                            axisLine={false}
+                          />
+                          <Tooltip
+                            contentStyle={CHART_TOOLTIP_STYLE}
+                            formatter={(val: any, _name: any, item: any) => [
+                              `${val} candidates (${item.payload.conversionFromPrevious}% from prev. stage)`,
+                              item.payload.displayLabel,
+                            ]}
+                          />
+                          <Bar dataKey="count" radius={[0, 6, 6, 0]} barSize={22} isAnimationActive={false}>
+                            {funnelData.map((_entry, index) => (
+                              <Cell
+                                key={`funnel-${index}`}
+                                fill={FUNNEL_GRAYS[index % FUNNEL_GRAYS.length]}
+                              />
+                            ))}
+                            <LabelList
+                              dataKey="summaryText"
+                              position="right"
+                              content={(props: any) => {
+                                const { x = 0, y = 0, width = 0, height = 0, value } = props;
+                                return (
+                                  <text
+                                    x={Number(x) + Number(width) + 8}
+                                    y={Number(y) + Number(height) / 2}
+                                    fill="#52525B"
+                                    fontSize={12}
+                                    dominantBaseline="central"
+                                  >
+                                    {value}
+                                  </text>
+                                );
+                              }}
+                            />
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
                     </div>
-                  ))}
-                </div>
+
+                    {/* Visually hidden accessible data table */}
+                    <div className="sr-only">
+                      <table>
+                        <caption>Hiring funnel conversion data</caption>
+                        <thead>
+                          <tr>
+                            <th>Stage</th>
+                            <th>Count</th>
+                            <th>Conversion from previous stage</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {funnelData.map((s) => (
+                            <tr key={s.stage}>
+                              <td>{s.displayLabel}</td>
+                              <td>{s.count}</td>
+                              <td>{s.conversionFromPrevious}%</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
 
-            {/* 2. Application Influx Trends Area Chart */}
-            <Card className="bg-[#FFFFFF] border-[#E5E5E5]">
+            {/* 2. Application Trend */}
+            <Card className="bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col">
               <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between gap-2">
                   <div>
-                    <CardTitle className="text-base text-[#111111] flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-[#111111]" /> Application Velocity Trends
+                    <CardTitle className="text-base font-semibold text-[#09090B]">
+                      Application trend
                     </CardTitle>
-                    <p className="text-xs text-[#777777] mt-0.5">
-                      Daily applicant volume timeline over selected period
+                    <p className="text-xs text-[#52525B] mt-0.5">
+                      Daily applicant submissions over selected period
                     </p>
                   </div>
-                  <Badge variant="outline" className="border-[#111111]/30 text-[#111111]">
-                    {overview.applicationTrends.length} data points
-                  </Badge>
+                  <span className="text-xs font-medium text-[#52525B] tabular-nums whitespace-nowrap">
+                    {overview.totalApplications} applications · {trendSummary}
+                  </span>
                 </div>
               </CardHeader>
-              <CardContent className="pt-4">
-                <div className="h-64 w-full">
+              <CardContent className="pt-4 flex-1 flex flex-col justify-between">
+                <div
+                  className="h-[280px] w-full"
+                  role="img"
+                  aria-label="Application trend chart showing daily applicant submissions"
+                >
                   {overview.applicationTrends.length === 0 ? (
-                    <div className="h-full flex items-center justify-center text-xs text-[#777777]">
-                      No trend data recorded for this period yet.
+                    <div className="h-full flex items-center justify-center text-xs text-[#52525B]">
+                      Not enough data for this period
                     </div>
+                  ) : overview.applicationTrends.length <= 2 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={overview.applicationTrends}
+                        margin={{ top: 10, right: 16, left: -16, bottom: 0 }}
+                      >
+                        <CartesianGrid stroke="#E4E4E7" vertical={false} />
+                        <XAxis
+                          dataKey="date"
+                          stroke="#A1A1AA"
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={{ stroke: '#E4E4E7' }}
+                          tickFormatter={formatShortDate}
+                        />
+                        <YAxis
+                          stroke="#A1A1AA"
+                          fontSize={12}
+                          allowDecimals={false}
+                          tickLine={false}
+                          axisLine={false}
+                        />
+                        <Tooltip
+                          contentStyle={CHART_TOOLTIP_STYLE}
+                          labelFormatter={(label) => formatShortDate(String(label))}
+                          formatter={(value: any) => [`${value} applications`, 'Volume']}
+                        />
+                        <Bar dataKey="count" fill="#18181B" radius={[6, 6, 0, 0]} barSize={36} />
+                      </BarChart>
+                    </ResponsiveContainer>
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
                         data={overview.applicationTrends}
-                        margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                        margin={{ top: 10, right: 16, left: -16, bottom: 0 }}
                       >
-                        <defs>
-                          <linearGradient id="colorApplications" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#FF6B02" stopOpacity={0.8} />
-                            <stop offset="95%" stopColor="#FF6B02" stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#292532" vertical={false} />
+                        <CartesianGrid stroke="#E4E4E7" vertical={false} />
                         <XAxis
                           dataKey="date"
-                          stroke="#77717F"
-                          fontSize={11}
-                          tickFormatter={(val) => {
-                            const d = new Date(val);
-                            return `${d.getMonth() + 1}/${d.getDate()}`;
-                          }}
+                          stroke="#A1A1AA"
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={{ stroke: '#E4E4E7' }}
+                          tickFormatter={formatShortDate}
                         />
-                        <YAxis stroke="#77717F" fontSize={11} allowDecimals={false} />
+                        <YAxis
+                          stroke="#A1A1AA"
+                          fontSize={12}
+                          allowDecimals={false}
+                          tickLine={false}
+                          axisLine={false}
+                        />
                         <Tooltip
-                          contentStyle={{
-                            backgroundColor: '#17141F',
-                            borderColor: '#292532',
-                            borderRadius: '12px',
-                            color: '#F5F3F7',
-                            fontSize: '12px',
-                          }}
-                          labelFormatter={(label) => `Date: ${label}`}
+                          contentStyle={CHART_TOOLTIP_STYLE}
+                          labelFormatter={(label) => formatShortDate(String(label))}
                           formatter={(value: any) => [`${value} applications`, 'Volume']}
                         />
                         <Area
                           type="monotone"
                           dataKey="count"
-                          stroke="#FF6B02"
+                          stroke="#09090B"
                           strokeWidth={2}
-                          fillOpacity={1}
-                          fill="url(#colorApplications)"
+                          fill="#09090B"
+                          fillOpacity={0.08}
+                          dot={false}
+                          activeDot={{ r: 4, fill: '#09090B', stroke: '#FFFFFF', strokeWidth: 2 }}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-[#777777] mt-4 pt-4 border-t border-[#E5E5E5]/60">
-                  <span>Velocity calculated from actual application submission timestamps.</span>
-                  <span className="font-semibold text-[#111111]">
-                    Total: {overview.totalApplications}
-                  </span>
+                {/* Visually hidden accessible data table */}
+                <div className="sr-only">
+                  <table>
+                    <caption>Application trend data</caption>
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Applications</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {overview.applicationTrends.map((pt) => (
+                        <tr key={pt.date}>
+                          <td>{formatShortDate(pt.date)}</td>
+                          <td>{pt.count}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Job-Wise Performance Table */}
-          <Card className="bg-[#FFFFFF] border-[#E5E5E5]">
-            <CardHeader className="pb-3 border-b border-[#E5E5E5]/60">
+          {/* SECONDARY ANALYTICS ROW: Time to hire by job, Source of applicants, AI match score distribution */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Time to hire by job */}
+            <Card className="bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px]">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base font-semibold text-[#09090B]">
+                  Time to hire by job
+                </CardTitle>
+                <p className="text-xs text-[#52525B] mt-0.5">Average days to hire per opening</p>
+              </CardHeader>
+              <CardContent className="pt-2">
+                {sortedJobMetrics.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-[#52525B]">
+                    Not enough data for this period
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#E4E4E7]">
+                    {sortedJobMetrics.slice(0, 6).map((j) => (
+                      <div key={j.jobId} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                        <span className="font-medium text-[#09090B] truncate">{j.title}</span>
+                        <span className="text-[#52525B] tabular-nums whitespace-nowrap">
+                          {j.timeToHireDays !== null ? `${j.timeToHireDays}d` : '—'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Source of applicants */}
+            <Card className="bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px]">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base font-semibold text-[#09090B]">
+                  Source of applicants
+                </CardTitle>
+                <p className="text-xs text-[#52525B] mt-0.5">Distribution by candidate profile channel</p>
+              </CardHeader>
+              <CardContent className="pt-2">
+                {sourceBreakdown.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-[#52525B]">
+                    Not enough data for this period
+                  </div>
+                ) : (
+                  <div className="space-y-3 pt-1">
+                    {sourceBreakdown.map((item) => (
+                      <div key={item.source} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-[#09090B]">{item.source}</span>
+                          <span className="text-[#52525B] tabular-nums">
+                            {item.count} ({item.percent}%)
+                          </span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-[#F4F4F5] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[#18181B]"
+                            style={{ width: `${item.percent}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* AI match score distribution */}
+            <Card className="bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px]">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base font-semibold text-[#09090B]">
+                  AI match score distribution
+                </CardTitle>
+                <p className="text-xs text-[#52525B] mt-0.5">
+                  Histogram across screened applicants
+                </p>
+              </CardHeader>
+              <CardContent className="pt-2">
+                {scoreHistogram.scoredCount === 0 ? (
+                  <div className="h-[180px] flex items-center justify-center text-xs text-[#52525B]">
+                    Not enough data for this period
+                  </div>
+                ) : (
+                  <div
+                    className="h-[180px] w-full"
+                    role="img"
+                    aria-label="Histogram of AI match scores across applicants"
+                  >
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={scoreHistogram.buckets}
+                        margin={{ top: 8, right: 8, left: -24, bottom: 0 }}
+                      >
+                        <CartesianGrid stroke="#E4E4E7" vertical={false} />
+                        <XAxis
+                          dataKey="range"
+                          stroke="#A1A1AA"
+                          fontSize={11}
+                          tickLine={false}
+                          axisLine={{ stroke: '#E4E4E7' }}
+                        />
+                        <YAxis
+                          stroke="#A1A1AA"
+                          fontSize={11}
+                          allowDecimals={false}
+                          tickLine={false}
+                          axisLine={false}
+                        />
+                        <Tooltip
+                          contentStyle={CHART_TOOLTIP_STYLE}
+                          formatter={(val: any) => [`${val} applicants`, 'Count']}
+                        />
+                        <Bar dataKey="count" radius={[4, 4, 0, 0]} barSize={24}>
+                          {scoreHistogram.buckets.map((_b, i) => (
+                            <Cell key={i} fill={FUNNEL_GRAYS[4 - Math.min(i, 4)]} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* OPENINGS PERFORMANCE TABLE */}
+          <Card className="bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] overflow-hidden">
+            <CardHeader className="pb-3 border-b border-[#E4E4E7]">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <CardTitle className="text-base text-[#111111]">
-                    Job-Wise Performance & Sourcing Breakdown
+                  <CardTitle className="text-base font-semibold text-[#09090B]">
+                    Openings performance
                   </CardTitle>
-                  <p className="text-xs text-[#777777] mt-0.5">
-                    Conversion rates, AI match averages, and candidate progression by job opening
+                  <p className="text-xs text-[#52525B] mt-0.5">
+                    Conversion rates, AI match averages, and time-to-hire by job opening
                   </p>
                 </div>
 
-                {/* Table Search */}
                 <div className="relative w-full sm:w-64">
-                  <Search className="w-3.5 h-3.5 text-[#777777] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search
+                    className="w-4 h-4 text-[#A1A1AA] absolute left-3 top-1/2 -translate-y-1/2"
+                    strokeWidth={1.75}
+                  />
                   <input
                     type="text"
                     value={tableSearch}
                     onChange={(e) => setTableSearch(e.target.value)}
                     placeholder="Search roles or departments..."
-                    className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-[#F5F6F7] border border-[#E5E5E5] text-xs text-[#111111] placeholder-[#77717F] focus:outline-none focus:border-[#111111]"
+                    className="w-full h-8 pl-9 pr-3 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-xs text-[#09090B] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#09090B]"
                   />
                 </div>
               </div>
@@ -620,68 +1069,72 @@ export function RecruiterAnalyticsPage() {
             <CardContent className="p-0 overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[#E5E5E5] bg-[#F5F6F7]/60 text-[#777777]">
-                    <th className="py-3 px-4 font-semibold">Job Opening</th>
-                    <th className="py-3 px-4 font-semibold">Department</th>
-                    <th className="py-3 px-4 font-semibold">Status</th>
-                    <th className="py-3 px-4 font-semibold text-center">Applications</th>
-                    <th className="py-3 px-4 font-semibold text-center">Shortlisted</th>
-                    <th className="py-3 px-4 font-semibold text-center">Interviewed</th>
-                    <th className="py-3 px-4 font-semibold text-center">Hired</th>
-                    <th className="py-3 px-4 font-semibold text-center">Hire Rate</th>
-                    <th className="py-3 px-4 font-semibold text-center">Avg AI Match</th>
+                  <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B]">
+                    {(
+                      [
+                        { key: 'title', label: 'Job', align: 'text-left' },
+                        { key: 'totalApplications', label: 'Applicants', align: 'text-right' },
+                        { key: 'shortlistedCount', label: 'Shortlisted', align: 'text-right' },
+                        { key: 'interviewCount', label: 'Interviews', align: 'text-right' },
+                        { key: 'selectedCount', label: 'Hires', align: 'text-right' },
+                        { key: 'averageAiScore', label: 'Avg. score', align: 'text-right' },
+                        { key: 'timeToHireDays', label: 'Time to hire', align: 'text-right' },
+                      ] as const
+                    ).map((col) => (
+                      <th key={col.key} className={`py-3 px-4 font-medium ${col.align}`}>
+                        <button
+                          type="button"
+                          onClick={() => handleSort(col.key)}
+                          className={`inline-flex items-center gap-1 hover:text-[#09090B] transition-colors whitespace-nowrap ${
+                            col.align === 'text-right' ? 'flex-row-reverse' : ''
+                          }`}
+                        >
+                          <span>{col.label}</span>
+                          <ArrowUpDown className="w-3 h-3 text-[#A1A1AA]" strokeWidth={1.75} />
+                        </button>
+                      </th>
+                    ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#292532]/60">
-                  {filteredJobMetrics.length === 0 ? (
+                <tbody className="divide-y divide-[#E4E4E7]">
+                  {sortedJobMetrics.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-8 text-center text-[#777777]">
+                      <td colSpan={7} className="py-8 text-center text-[#52525B]">
                         No matching job performance records found.
                       </td>
                     </tr>
                   ) : (
-                    filteredJobMetrics.map((j) => (
-                      <tr key={j.jobId} className="hover:bg-[#F5F6F7]/40 transition">
+                    sortedJobMetrics.map((j) => (
+                      <tr key={j.jobId} className="hover:bg-[#FAFAFA] transition-colors">
                         <td className="py-3 px-4">
-                          <div className="font-semibold text-[#111111]">{j.title}</div>
-                          <div className="text-[11px] text-[#777777]">{j.location}</div>
+                          <div className="font-medium text-[#09090B]">{j.title}</div>
+                          <div className="text-[11px] text-[#52525B]">
+                            {j.department} · {j.location}
+                          </div>
                         </td>
-                        <td className="py-3 px-4 text-[#111111]">{j.department}</td>
-                        <td className="py-3 px-4">
-                          <Badge
-                            variant="outline"
-                            className={`text-[10px] uppercase ${
-                              j.status === 'published'
-                                ? 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10'
-                                : 'border-[#E5E5E5] text-[#777777]'
-                            }`}
-                          >
-                            {j.status}
-                          </Badge>
-                        </td>
-                        <td className="py-3 px-4 text-center font-bold text-[#111111]">
+                        <td className="py-3 px-4 text-right font-medium text-[#09090B] tabular-nums">
                           {j.totalApplications}
                         </td>
-                        <td className="py-3 px-4 text-center text-[#111111]">
+                        <td className="py-3 px-4 text-right text-[#09090B] tabular-nums">
                           {j.shortlistedCount}
                         </td>
-                        <td className="py-3 px-4 text-center text-[#111111]">
+                        <td className="py-3 px-4 text-right text-[#09090B] tabular-nums">
                           {j.interviewCount}
                         </td>
-                        <td className="py-3 px-4 text-center font-bold text-emerald-400">
+                        <td className="py-3 px-4 text-right font-medium text-[#09090B] tabular-nums">
                           {j.selectedCount}
                         </td>
-                        <td className="py-3 px-4 text-center font-semibold text-[#111111]">
-                          {j.conversionRate}%
-                        </td>
-                        <td className="py-3 px-4 text-center">
+                        <td className="py-3 px-4 text-right tabular-nums">
                           {j.averageAiScore > 0 ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#111111]/10 border border-[#111111]/30 text-[#111111] font-mono font-bold text-[11px]">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F4F4F5] border border-[#E4E4E7] text-[#09090B] font-medium text-[11px]">
                               {j.averageAiScore}%
                             </span>
                           ) : (
-                            <span className="text-[#777777] text-[11px]">N/A</span>
+                            <span className="text-[#A1A1AA]">—</span>
                           )}
+                        </td>
+                        <td className="py-3 px-4 text-right text-[#52525B] tabular-nums">
+                          {j.timeToHireDays !== null ? `${j.timeToHireDays}d` : '—'}
                         </td>
                       </tr>
                     ))
@@ -693,7 +1146,7 @@ export function RecruiterAnalyticsPage() {
         </>
       ) : null}
 
-      {/* AI Recruiting Assistant Modal / Drawer */}
+      {/* AI Recruiting Copilot Modal */}
       <Dialog
         open={assistantOpen}
         onClose={() => setAssistantOpen(false)}
@@ -701,17 +1154,15 @@ export function RecruiterAnalyticsPage() {
         description="Ask natural-language questions about candidates, hiring funnels, screening scores, and interview pipelines."
         maxWidth="xl"
       >
-        <div className="flex flex-col h-[600px] -mx-6 -mb-6 bg-[#FFFFFF] rounded-b-2xl overflow-hidden border-t border-[#E5E5E5]">
-          {/* Security & Grounding Banner */}
-          <div className="bg-[#FFFFFF] px-4 py-2 border-b border-[#E5E5E5] flex items-center justify-between text-xs text-[#777777]">
-            <div className="flex items-center gap-1.5 text-emerald-400 font-medium">
-              <ShieldCheck className="w-3.5 h-3.5" />
+        <div className="flex flex-col h-[600px] -mx-6 -mb-6 bg-[#FFFFFF] rounded-b-[12px] overflow-hidden border-t border-[#E4E4E7]">
+          <div className="bg-[#FAFAFA] px-4 py-2 border-b border-[#E4E4E7] flex items-center justify-between text-xs text-[#52525B]">
+            <div className="flex items-center gap-1.5 text-[#09090B] font-medium">
+              <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Read-Only Query Mode Active</span>
             </div>
             <span className="text-[11px]">Grounded in verified workspace database records</span>
           </div>
 
-          {/* Chat Messages Feed */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {messages.map((m) => (
               <div
@@ -721,32 +1172,31 @@ export function RecruiterAnalyticsPage() {
                 }`}
               >
                 {m.sender === 'assistant' && (
-                  <div className="w-8 h-8 rounded-xl bg-[#111111] text-white flex items-center justify-center shrink-0 font-bold shadow-md shadow-xs">
-                    <Bot className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-[8px] bg-[#18181B] text-[#FFFFFF] flex items-center justify-center shrink-0">
+                    <Bot className="w-4 h-4" strokeWidth={1.75} />
                   </div>
                 )}
 
                 <div
-                  className={`max-w-[85%] rounded-2xl p-4 text-xs leading-relaxed ${
+                  className={`max-w-[85%] rounded-[12px] p-4 text-xs leading-relaxed ${
                     m.sender === 'user'
-                      ? 'bg-[#111111] text-white font-semibold'
-                      : 'bg-[#FFFFFF] border border-[#E5E5E5] text-[#111111]'
+                      ? 'bg-[#18181B] text-[#FFFFFF]'
+                      : 'bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B]'
                   }`}
                 >
-                  {/* Message Text formatted with line breaks and markdown basics */}
                   <div className="whitespace-pre-wrap">{m.text}</div>
 
-                  {/* Suggestion Chips */}
                   {m.suggestions && m.suggestions.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-[#E5E5E5]/60 flex flex-wrap gap-1.5">
-                      <span className="w-full text-[10px] text-[#777777] font-semibold mb-1">
+                    <div className="mt-3 pt-3 border-t border-[#E4E4E7] flex flex-wrap gap-1.5">
+                      <span className="w-full text-[10px] text-[#52525B] font-medium mb-1">
                         Suggested follow-ups:
                       </span>
                       {m.suggestions.map((sug, idx) => (
                         <button
                           key={idx}
+                          type="button"
                           onClick={() => handleSendAssistantQuery(sug)}
-                          className="px-2.5 py-1 rounded-lg bg-[#F5F6F7] hover:bg-[#FFFFFF] text-[#111111] hover:text-[#111111] border border-[#E5E5E5] text-[11px] font-medium transition text-left"
+                          className="px-2.5 py-1 rounded-[8px] bg-[#F4F4F5] hover:bg-[#E4E4E7]/60 text-[#09090B] border border-[#E4E4E7] text-[11px] font-medium transition-colors text-left"
                         >
                           {sug}
                         </button>
@@ -756,7 +1206,7 @@ export function RecruiterAnalyticsPage() {
 
                   <div
                     className={`text-[10px] mt-1.5 ${
-                      m.sender === 'user' ? 'text-white/70 text-right' : 'text-[#777777]'
+                      m.sender === 'user' ? 'text-[#FFFFFF]/70 text-right' : 'text-[#52525B]'
                     }`}
                   >
                     {m.timestamp}
@@ -764,8 +1214,8 @@ export function RecruiterAnalyticsPage() {
                 </div>
 
                 {m.sender === 'user' && (
-                  <div className="w-8 h-8 rounded-xl bg-[#292532] text-[#111111] flex items-center justify-center shrink-0">
-                    <User className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-[8px] bg-[#F4F4F5] border border-[#E4E4E7] text-[#09090B] flex items-center justify-center shrink-0">
+                    <User className="w-4 h-4" strokeWidth={1.75} />
                   </div>
                 )}
               </div>
@@ -773,12 +1223,12 @@ export function RecruiterAnalyticsPage() {
 
             {assistantLoading && (
               <div className="flex gap-3 justify-start">
-                <div className="w-8 h-8 rounded-xl bg-[#111111] text-white flex items-center justify-center shrink-0">
-                  <Bot className="w-4 h-4 animate-spin" />
+                <div className="w-8 h-8 rounded-[8px] bg-[#18181B] text-[#FFFFFF] flex items-center justify-center shrink-0">
+                  <Bot className="w-4 h-4 animate-spin" strokeWidth={1.75} />
                 </div>
-                <div className="bg-[#FFFFFF] border border-[#E5E5E5] rounded-2xl p-3 text-xs text-[#777777] flex items-center gap-2">
-                  <Sparkles className="w-3.5 h-3.5 text-[#111111] animate-pulse" />
-                  <span>Analyzing workspace records & synthesizing response...</span>
+                <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-[12px] p-3 text-xs text-[#52525B] flex items-center gap-2">
+                  <Sparkles className="w-3.5 h-3.5 text-[#09090B]" strokeWidth={1.75} />
+                  <span>Analyzing workspace records...</span>
                 </div>
               </div>
             )}
@@ -786,9 +1236,8 @@ export function RecruiterAnalyticsPage() {
             <div ref={chatBottomRef} />
           </div>
 
-          {/* Quick Prompts Carousel Bar */}
-          <div className="bg-[#FFFFFF] px-4 py-2 border-t border-[#E5E5E5] flex items-center gap-2 overflow-x-auto text-[11px]">
-            <span className="text-[#777777] font-semibold shrink-0">Quick prompts:</span>
+          <div className="bg-[#FAFAFA] px-4 py-2 border-t border-[#E4E4E7] flex items-center gap-2 overflow-x-auto text-[11px]">
+            <span className="text-[#52525B] font-medium shrink-0">Quick prompts:</span>
             {[
               'How many applications did we receive this month?',
               'Which candidates have the highest skill match?',
@@ -797,16 +1246,16 @@ export function RecruiterAnalyticsPage() {
             ].map((qp, i) => (
               <button
                 key={i}
+                type="button"
                 onClick={() => handleSendAssistantQuery(qp)}
-                className="px-2.5 py-1 rounded-md bg-[#F5F6F7] border border-[#E5E5E5] text-[#111111] hover:border-[#111111]/50 hover:text-[#111111] shrink-0 transition"
+                className="px-2.5 py-1 rounded-[6px] bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B] hover:bg-[#F4F4F5] shrink-0 transition-colors"
               >
                 {qp}
               </button>
             ))}
           </div>
 
-          {/* Chat Input Bar */}
-          <div className="p-3 bg-[#F5F6F7] border-t border-[#E5E5E5] flex items-center gap-2">
+          <div className="p-3 bg-[#F4F4F5] border-t border-[#E4E4E7] flex items-center gap-2">
             <input
               type="text"
               value={assistantInput}
@@ -814,16 +1263,16 @@ export function RecruiterAnalyticsPage() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleSendAssistantQuery(assistantInput);
               }}
-              placeholder="Ask anything about your pipeline (e.g. 'Show candidates for React developer position')..."
-              className="flex-1 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] px-3 py-2 text-xs text-[#111111] placeholder-[#77717F] focus:outline-none focus:border-[#111111]"
+              placeholder="Ask anything about your pipeline..."
+              className="flex-1 h-9 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] px-3 text-xs text-[#09090B] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#09090B]"
             />
             <Button
               size="sm"
               onClick={() => handleSendAssistantQuery(assistantInput)}
               disabled={assistantLoading || !assistantInput.trim()}
-              className="bg-[#111111] hover:brightness-110 text-white font-bold text-xs px-3"
+              className="h-9 bg-[#18181B] hover:bg-[#18181B]/90 text-[#FFFFFF] text-xs font-medium px-3"
             >
-              <Send className="w-3.5 h-3.5 mr-1" />
+              <Send className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
               Ask
             </Button>
           </div>
