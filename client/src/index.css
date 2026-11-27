@@ -45,17 +45,38 @@
     --surface-elevated: 0 0% 100%;
     --surface-active: 0 0% 93%;
 
-    /* Monochrome Enterprise Recruiter Tokens */
-    --bg: #FAFAFA;
+    /* Monochrome Enterprise Recruiter Tokens + Strategic Accents */
+    --bg: #F5F6F8;
     --surface: #FFFFFF;
-    --surface-muted: #F4F4F5;
-    --border-hex: #E4E4E7;
-    --border-strong: #D4D4D8;
-    --text: #09090B;
-    --text-secondary: #52525B;
-    --text-muted: #A1A1AA;
-    --primary-hex: #18181B;
+    --surface-muted: #F3F4F6;
+    --border-hex: #E5E7EB;
+    --border-strong: #D1D5DB;
+    --text: #171923;
+    --text-secondary: #6B7280;
+    --text-muted: #9CA3AF;
+    --primary-hex: #6366F1;
+    --primary-dark: #171923;
     --primary-fg-hex: #FFFFFF;
+    --teal-accent: #0D9488;
+    --amber-accent: #D97706;
+
+    /* Compact Enterprise Scale Tokens */
+    --font-xs: 11px;
+    --font-sm: 12px;
+    --font-base: 13px;
+    --font-md: 14px;
+    --font-lg: 16px;
+    --font-xl: 20px;
+    --font-page-title: 22px;
+
+    --sidebar-width: 228px;
+    --topbar-height: 48px;
+    --page-padding: 24px;
+    --card-padding: 14px;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
   }
 
   .dark {

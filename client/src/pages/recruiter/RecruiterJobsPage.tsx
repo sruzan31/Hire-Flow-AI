@@ -127,16 +127,16 @@ export function RecruiterJobsPage() {
   const renderJobStatusPill = (status: JobStatus) => {
     if (status === 'published') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#D4D4D8] bg-[#FFFFFF] text-[11px] font-medium text-[#09090B] whitespace-nowrap">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#09090B]" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#0D9488]/30 bg-[#0D9488]/10 text-[11px] font-medium text-[#0D9488] whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#0D9488]" />
           Published
         </span>
       );
     }
     if (status === 'draft') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#E4E4E7] bg-[#FFFFFF] text-[11px] font-medium text-[#52525B] whitespace-nowrap">
-          <span className="w-1.5 h-1.5 rounded-full border border-[#09090B]" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#D97706]/30 bg-[#D97706]/10 text-[11px] font-medium text-[#D97706] whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
           Draft
         </span>
       );
@@ -418,16 +418,16 @@ export function RecruiterJobsPage() {
       {/* 1. TOP HEADER */}
       <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#E4E4E7]">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-[#09090B] leading-tight">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#09090B] leading-tight">
               Jobs
             </h1>
-            <span className="inline-flex items-center gap-1.5 text-[13px] text-[#52525B] whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#52525B] whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-[#52525B]" />
               Synced
             </span>
           </div>
-          <p className="text-[14px] text-[#52525B] mt-1">
+          <p className="text-xs text-[#52525B] mt-0.5">
             Manage open requisitions, screening criteria weights, and applicant pipelines.
           </p>
         </div>
@@ -435,28 +435,29 @@ export function RecruiterJobsPage() {
         <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="outline"
-            size="md"
+            size="sm"
             onClick={() => fetchJobs(true)}
             disabled={refreshing}
             aria-label="Refresh jobs"
             title="Refresh jobs"
-            className="px-2.5"
+            className="h-8 w-8 p-0"
           >
-            <RefreshCw className={`w-4 h-4 text-[#52525B] ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#52525B] ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
           </Button>
 
           <Button
-            size="md"
+            size="sm"
             onClick={handleOpenCreateModal}
-            leftIcon={<Plus className="w-4 h-4" strokeWidth={1.75} />}
+            className="h-8 px-3 text-xs font-medium"
+            leftIcon={<Plus className="w-3.5 h-3.5" strokeWidth={1.75} />}
           >
             Create job
           </Button>
         </div>
       </div>
 
-      {/* Stat Cards (Total, Published, Drafts, Closed) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-fr">
+      {/* Unified Segmented Stat Strip */}
+      <div className="rounded-[10px] border border-[#E4E4E7] bg-[#FFFFFF] grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[#E4E4E7] overflow-hidden">
         {[
           { key: 'all', label: 'Total', value: counts.all, sub: 'All requisitions', icon: Briefcase },
           { key: 'published', label: 'Published', value: counts.published, sub: 'Accepting applicants', icon: Play },
@@ -466,24 +467,27 @@ export function RecruiterJobsPage() {
           const Icon = stat.icon;
           const isSelected = statusFilter === stat.key;
           return (
-            <Card
+            <button
               key={stat.key}
+              type="button"
               onClick={() => setStatusFilter(stat.key)}
-              className={`p-4 rounded-[12px] bg-[#FFFFFF] cursor-pointer flex flex-col justify-between transition-all hover:border-[#D4D4D8] hover:shadow-sm ${
-                isSelected ? 'border-[#D4D4D8] bg-[#FAFAFA]' : 'border-[#E4E4E7]'
+              className={`p-3.5 text-left transition-colors flex flex-col justify-between ${
+                isSelected ? 'bg-[#F4F4F5]' : 'bg-[#FFFFFF] hover:bg-[#FAFAFA]'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium text-[#52525B] truncate" title={stat.label}>
+              <div className="flex items-center justify-between gap-2 w-full">
+                <span className="text-[11px] font-medium text-[#52525B] truncate" title={stat.label}>
                   {stat.label}
                 </span>
-                <Icon className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                <Icon className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-[28px] font-semibold tracking-tight text-[#09090B] my-1.5 leading-none">
-                {stat.value}
+              <div className="flex items-baseline justify-between gap-2 mt-1.5 w-full">
+                <span className="text-xl font-semibold tracking-tight text-[#09090B] tabular-nums leading-none">
+                  {stat.value}
+                </span>
+                <span className="text-[11px] text-[#52525B] truncate">{stat.sub}</span>
               </div>
-              <div className="text-[13px] text-[#52525B] truncate">{stat.sub}</div>
-            </Card>
+            </button>
           );
         })}
       </div>
@@ -556,9 +560,8 @@ export function RecruiterJobsPage() {
             onClick={() => setViewMode('grid')}
             aria-label="Grid view"
             aria-pressed={viewMode === 'grid'}
-            className={`h-8 w-8 inline-flex items-center justify-center rounded-[6px] transition-colors ${
-              viewMode === 'grid' ? 'bg-[#FFFFFF] text-[#09090B] shadow-2xs' : 'text-[#52525B] hover:text-[#09090B]'
-            }`}
+            className={`h-8 w-8 inline-flex items-center justify-center rounded-[6px] transition-colors ${viewMode === 'grid' ? 'bg-[#FFFFFF] text-[#09090B] shadow-2xs' : 'text-[#52525B] hover:text-[#09090B]'
+              }`}
           >
             <LayoutGrid className="w-4 h-4" strokeWidth={1.75} />
           </button>
@@ -567,9 +570,8 @@ export function RecruiterJobsPage() {
             onClick={() => setViewMode('table')}
             aria-label="List view"
             aria-pressed={viewMode === 'table'}
-            className={`h-8 w-8 inline-flex items-center justify-center rounded-[6px] transition-colors ${
-              viewMode === 'table' ? 'bg-[#FFFFFF] text-[#09090B] shadow-2xs' : 'text-[#52525B] hover:text-[#09090B]'
-            }`}
+            className={`h-8 w-8 inline-flex items-center justify-center rounded-[6px] transition-colors ${viewMode === 'table' ? 'bg-[#FFFFFF] text-[#09090B] shadow-2xs' : 'text-[#52525B] hover:text-[#09090B]'
+              }`}
           >
             <List className="w-4 h-4" strokeWidth={1.75} />
           </button>
@@ -872,41 +874,37 @@ export function RecruiterJobsPage() {
           <div className="flex border-b border-[#E5E5E5] text-xs">
             <button
               onClick={() => setFormTab('basics')}
-              className={`px-4 py-2 border-b-2 font-medium transition ${
-                formTab === 'basics'
-                  ? 'border-[#111111] text-[#111111] font-bold'
-                  : 'border-transparent text-[#777777] hover:text-[#111111]'
-              }`}
+              className={`px-4 py-2 border-b-2 font-medium transition ${formTab === 'basics'
+                ? 'border-[#111111] text-[#111111] font-bold'
+                : 'border-transparent text-[#777777] hover:text-[#111111]'
+                }`}
             >
               1. Role Basics
             </button>
             <button
               onClick={() => setFormTab('details')}
-              className={`px-4 py-2 border-b-2 font-medium transition ${
-                formTab === 'details'
-                  ? 'border-[#111111] text-[#111111] font-bold'
-                  : 'border-transparent text-[#777777] hover:text-[#111111]'
-              }`}
+              className={`px-4 py-2 border-b-2 font-medium transition ${formTab === 'details'
+                ? 'border-[#111111] text-[#111111] font-bold'
+                : 'border-transparent text-[#777777] hover:text-[#111111]'
+                }`}
             >
               2. Description & Skills
             </button>
             <button
               onClick={() => setFormTab('screening')}
-              className={`px-4 py-2 border-b-2 font-medium transition ${
-                formTab === 'screening'
-                  ? 'border-[#111111] text-[#111111] font-bold'
-                  : 'border-transparent text-[#777777] hover:text-[#111111]'
-              }`}
+              className={`px-4 py-2 border-b-2 font-medium transition ${formTab === 'screening'
+                ? 'border-[#111111] text-[#111111] font-bold'
+                : 'border-transparent text-[#777777] hover:text-[#111111]'
+                }`}
             >
               3. AI Screening Weights ({totalWeights}%)
             </button>
             <button
               onClick={() => setFormTab('questions')}
-              className={`px-4 py-2 border-b-2 font-medium transition ${
-                formTab === 'questions'
-                  ? 'border-[#111111] text-[#111111] font-bold'
-                  : 'border-transparent text-[#777777] hover:text-[#111111]'
-              }`}
+              className={`px-4 py-2 border-b-2 font-medium transition ${formTab === 'questions'
+                ? 'border-[#111111] text-[#111111] font-bold'
+                : 'border-transparent text-[#777777] hover:text-[#111111]'
+                }`}
             >
               4. Application Questions ({questions.length})
             </button>
@@ -1139,11 +1137,10 @@ export function RecruiterJobsPage() {
                   </div>
                 </div>
                 <div
-                  className={`text-lg font-bold font-mono px-3 py-1 rounded-lg ${
-                    totalWeights === 100
-                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                      : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                  }`}
+                  className={`text-lg font-bold font-mono px-3 py-1 rounded-lg ${totalWeights === 100
+                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                    : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                    }`}
                 >
                   {totalWeights}% / 100%
                 </div>
@@ -1381,10 +1378,10 @@ export function RecruiterJobsPage() {
                     inspectJob.status === 'published'
                       ? 'success'
                       : inspectJob.status === 'draft'
-                      ? 'warning'
-                      : inspectJob.status === 'paused'
-                      ? 'cyan'
-                      : 'destructive'
+                        ? 'warning'
+                        : inspectJob.status === 'paused'
+                          ? 'cyan'
+                          : 'destructive'
                   }
                   size="md"
                 >

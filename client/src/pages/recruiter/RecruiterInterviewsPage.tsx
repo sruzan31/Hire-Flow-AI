@@ -516,10 +516,14 @@ export function RecruiterInterviewsPage() {
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border border-[#D4D4D8] bg-[#FFFFFF] text-[#52525B] whitespace-nowrap">
                   {ROUND_LABELS[item.roundType] || item.roundType.replace('_', ' ')}
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[#D4D4D8] bg-[#FFFFFF] text-[#09090B] whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[#E5E7EB] bg-[#FFFFFF] text-[#171923] whitespace-nowrap">
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
-                      isCancelled ? 'border border-[#09090B] bg-transparent' : 'bg-[#09090B]'
+                      isCancelled
+                        ? 'border border-[#6B7280] bg-transparent'
+                        : item.status === 'rescheduled'
+                        ? 'bg-[#D97706]'
+                        : 'bg-[#0D9488]'
                     }`}
                   />
                   {STATUS_LABELS[item.status] || item.status}
@@ -667,42 +671,43 @@ export function RecruiterInterviewsPage() {
   };
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-4 pb-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E4E4E7] pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E4E4E7] pb-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#09090B]">Interviews</h1>
-          <p className="text-sm text-[#52525B] mt-1">
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#09090B] leading-tight">Interviews</h1>
+          <p className="text-xs text-[#52525B] mt-0.5">
             Schedule candidate rounds, coordinate interviewers, capture scorecards, and record hiring decisions.
           </p>
         </div>
 
         <Button
+          size="sm"
           onClick={() => setIsScheduleOpen(true)}
-          className="h-9 px-4 rounded-[8px] bg-[#18181B] hover:bg-[#18181B]/90 text-[#FFFFFF] text-xs font-medium whitespace-nowrap self-start sm:self-auto"
+          className="h-8 px-3 rounded-[8px] text-xs font-medium whitespace-nowrap self-start sm:self-auto"
         >
-          <Plus className="w-4 h-4 mr-1.5" strokeWidth={1.75} />
+          <Plus className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
           Schedule interview
         </Button>
       </div>
 
-      {/* Metrics Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-[12px] bg-[#FFFFFF] border border-[#E4E4E7]">
-          <span className="text-xs text-[#52525B] font-medium">Upcoming</span>
-          <div className="text-2xl font-semibold text-[#09090B] mt-1 tabular-nums">{upcomingCount}</div>
+      {/* Unified Segmented Stat Strip */}
+      <div className="rounded-[10px] border border-[#E4E4E7] bg-[#FFFFFF] grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[#E4E4E7] overflow-hidden">
+        <div className="p-3.5">
+          <span className="text-[11px] text-[#52525B] font-medium">Upcoming</span>
+          <div className="text-xl font-semibold text-[#09090B] mt-1 tabular-nums leading-none">{upcomingCount}</div>
         </div>
-        <div className="p-4 rounded-[12px] bg-[#FFFFFF] border border-[#E4E4E7]">
-          <span className="text-xs text-[#52525B] font-medium">Completed</span>
-          <div className="text-2xl font-semibold text-[#09090B] mt-1 tabular-nums">{completedCount}</div>
+        <div className="p-3.5">
+          <span className="text-[11px] text-[#52525B] font-medium">Completed</span>
+          <div className="text-xl font-semibold text-[#09090B] mt-1 tabular-nums leading-none">{completedCount}</div>
         </div>
-        <div className="p-4 rounded-[12px] bg-[#FFFFFF] border border-[#E4E4E7]">
-          <span className="text-xs text-[#52525B] font-medium">Pending feedback</span>
-          <div className="text-2xl font-semibold text-[#09090B] mt-1 tabular-nums">{pendingFeedbackCount}</div>
+        <div className="p-3.5">
+          <span className="text-[11px] text-[#52525B] font-medium">Pending feedback</span>
+          <div className="text-xl font-semibold text-[#09090B] mt-1 tabular-nums leading-none">{pendingFeedbackCount}</div>
         </div>
-        <div className="p-4 rounded-[12px] bg-[#FFFFFF] border border-[#E4E4E7]">
-          <span className="text-xs text-[#52525B] font-medium">Total rounds</span>
-          <div className="text-2xl font-semibold text-[#09090B] mt-1 tabular-nums">{interviews.length}</div>
+        <div className="p-3.5">
+          <span className="text-[11px] text-[#52525B] font-medium">Total rounds</span>
+          <div className="text-xl font-semibold text-[#09090B] mt-1 tabular-nums leading-none">{interviews.length}</div>
         </div>
       </div>
 

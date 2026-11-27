@@ -5,6 +5,8 @@ import {
   Plus,
   Download,
   Send,
+  Mail,
+  Phone,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
@@ -12,6 +14,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { api } from '@/services/api';
 import { Job, PipelineStage } from '@/types';
+
+const STAGE_ACCENTS = ['#18181B', '#3F3F46', '#52525B', '#71717A', '#A1A1AA', '#09090B'];
 
 export function RecruiterPipelinePage() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -31,7 +35,7 @@ export function RecruiterPipelinePage() {
   // Add Custom Stage Modal
   const [addStageOpen, setAddStageOpen] = useState<boolean>(false);
   const [newStageName, setNewStageName] = useState<string>('');
-  const [newStageColor, setNewStageColor] = useState<string>('#FF6B02');
+  const [newStageColor, setNewStageColor] = useState<string>('#18181B');
   const [addingStage, setAddingStage] = useState<boolean>(false);
 
   // Candidate Quick Detail Modal
@@ -87,7 +91,6 @@ export function RecruiterPipelinePage() {
 
   // 3. Move Candidate Stage (Backend + Optimistic update)
   const handleMoveCandidate = async (applicationId: string, toStage: string) => {
-    // Find candidate current stage
     let currentStage = '';
     let targetCandidate: any = null;
 
@@ -102,7 +105,6 @@ export function RecruiterPipelinePage() {
 
     if (!targetCandidate || currentStage === toStage) return;
 
-    // Optimistic UI update
     setColumns((prev) => {
       const updatedSource = (prev[currentStage] || []).filter((c) => c._id !== applicationId);
       const updatedTarget = [{ ...targetCandidate, status: toStage }, ...(prev[toStage] || [])];
@@ -120,7 +122,6 @@ export function RecruiterPipelinePage() {
       });
 
       if (!res.data.success) {
-        // Revert on API failure
         fetchPipelineBoard();
       }
     } catch (err) {
@@ -217,28 +218,30 @@ export function RecruiterPipelinePage() {
     }
   };
 
+  const totalCandidatesInPipeline = Object.values(columns).reduce(
+    (acc, curr) => acc + curr.length,
+    0
+  );
+
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-4 pb-8">
       {/* Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E5E5E5] pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-[#E4E4E7]">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-[#111111]">Hiring Pipeline Kanban</h1>
-            <span className="text-xs bg-[#111111]/15 text-[#111111] border border-[#111111]/30 px-2.5 py-0.5 rounded-full font-semibold">
-              Live Drag & Drop
-            </span>
-          </div>
-          <p className="text-sm text-[#777777] mt-1">
-            Visual recruitment workflow. Drag candidate cards across pipeline stages, review scores, and record recruiter activity.
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#09090B] leading-tight">
+            Hiring Pipeline
+          </h1>
+          <p className="text-xs text-[#52525B] mt-0.5">
+            Drag candidate cards across recruitment stages, review AI match scores, and record notes.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Job Dropdown Selector */}
+        <div className="flex flex-wrap items-center gap-2">
           <select
+            aria-label="Select job opening"
             value={selectedJobId}
             onChange={(e) => setSelectedJobId(e.target.value)}
-            className="h-10 rounded-lg bg-[#FFFFFF] border border-[#E5E5E5] text-[#111111] px-3 py-2 text-sm focus:outline-none focus:border-[#111111] transition-colors"
+            className="h-9 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B] px-3 text-xs font-medium focus:outline-none focus:border-[#09090B]"
           >
             {jobs.map((j) => (
               <option key={j._id || j.id} value={j._id || j.id}>
@@ -247,35 +250,40 @@ export function RecruiterPipelinePage() {
             ))}
           </select>
 
-          {/* Add Custom Stage Button */}
           <Button
+            variant="outline"
+            size="sm"
             onClick={() => setAddStageOpen(true)}
-            className="bg-transparent border border-[#111111] text-[#111111] hover:bg-[#111111]/10 text-xs h-10 px-3 font-semibold"
+            className="h-9 px-3 text-xs font-medium whitespace-nowrap"
           >
-            <Plus className="w-4 h-4 mr-1.5" />
+            <Plus className="w-4 h-4 mr-1.5" strokeWidth={1.75} />
             Add Stage
           </Button>
         </div>
       </div>
 
       {/* Filter Ribbon */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#F5F6F7] p-3 rounded-xl border border-[#E5E5E5]">
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#FFFFFF] p-3 rounded-[12px] border border-[#E4E4E7]">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#777777]" />
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A1A1AA]"
+              strokeWidth={1.75}
+            />
             <input
               type="text"
               placeholder="Search candidate in pipeline..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg text-[#111111] placeholder-[#77717F] focus:outline-none focus:border-[#111111]"
+              className="w-full h-8 pl-9 pr-3 text-xs bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] text-[#09090B] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#09090B]"
             />
           </div>
 
           <select
+            aria-label="Minimum AI match score"
             value={minScoreFilter}
             onChange={(e) => setMinScoreFilter(e.target.value)}
-            className="bg-[#FFFFFF] border border-[#E5E5E5] text-xs text-[#111111] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#111111]"
+            className="h-8 bg-[#FFFFFF] border border-[#E4E4E7] text-xs text-[#09090B] rounded-[8px] px-2.5 focus:outline-none focus:border-[#09090B]"
           >
             <option value="">All Match Scores</option>
             <option value="90">90%+ AI Match</option>
@@ -284,8 +292,8 @@ export function RecruiterPipelinePage() {
           </select>
         </div>
 
-        <div className="text-xs text-[#777777]">
-          Showing {Object.values(columns).reduce((acc, curr) => acc + curr.length, 0)} active candidates
+        <div className="text-xs text-[#52525B] tabular-nums whitespace-nowrap">
+          {totalCandidatesInPipeline} active {totalCandidatesInPipeline === 1 ? 'candidate' : 'candidates'}
         </div>
       </div>
 
@@ -293,17 +301,17 @@ export function RecruiterPipelinePage() {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Skeleton key={i} className="h-96 rounded-xl bg-[#FFFFFF]" />
+            <Skeleton key={i} className="h-96 rounded-[12px] bg-[#FFFFFF]" />
           ))}
         </div>
       ) : stages.length === 0 ? (
         <EmptyState
-          icon={<Kanban className="w-6 h-6 text-[#111111]" />}
+          icon={<Kanban className="w-6 h-6 text-[#09090B]" strokeWidth={1.75} />}
           title="No stages configured"
           description="Select an active job opening to view or configure its recruitment pipeline stages."
         />
       ) : (
-        <div className="flex gap-4 overflow-x-auto pb-6 min-h-[600px]">
+        <div className="flex gap-4 overflow-x-auto pb-4 min-h-[560px]">
           {stages.map((stage) => {
             const stageCandidates = columns[stage.id] || [];
             const isDragOver = dragOverStage === stage.id;
@@ -314,89 +322,81 @@ export function RecruiterPipelinePage() {
                 onDragOver={(e) => handleDragOver(e, stage.id)}
                 onDragLeave={handleDragLeave}
                 onDrop={(e) => handleDrop(e, stage.id)}
-                className={`w-72 flex-shrink-0 flex flex-col rounded-xl border transition-all ${
+                className={`w-72 flex-shrink-0 flex flex-col rounded-[12px] border transition-colors ${
                   isDragOver
-                    ? 'border-[#111111] bg-[#111111]/5 shadow-lg shadow-[#FF6B02]/10'
-                    : 'border-[#E5E5E5] bg-[#F5F6F7]'
+                    ? 'border-[#18181B] bg-[#F4F4F5]'
+                    : 'border-[#E4E4E7] bg-[#F4F4F5]/70'
                 }`}
               >
                 {/* Column Header */}
-                <div className="p-3 border-b border-[#E5E5E5] flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: stage.color || '#FF6B02' }}
-                    />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#111111]">
+                <div className="p-3 border-b border-[#E4E4E7] flex items-center justify-between">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-[#18181B] shrink-0" />
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#09090B] truncate">
                       {stage.name}
                     </h3>
                   </div>
-                  <span className="text-xs font-semibold text-[#777777] bg-[#FFFFFF] px-2 py-0.5 rounded-full border border-[#E5E5E5]">
+                  <span className="text-[11px] font-medium text-[#52525B] bg-[#FFFFFF] px-2 py-0.5 rounded-full border border-[#E4E4E7] tabular-nums">
                     {stageCandidates.length}
                   </span>
                 </div>
 
                 {/* Candidate Cards Stream */}
-                <div className="p-2.5 flex-1 space-y-2.5 overflow-y-auto max-h-[70vh]">
+                <div className="p-2.5 flex-1 space-y-2.5 overflow-y-auto max-h-[68vh]">
                   {stageCandidates.map((cand) => (
                     <div
                       key={cand._id}
-                      draggable={true}
+                      draggable
                       onDragStart={(e) => handleDragStart(e, cand._id)}
                       onClick={() => setSelectedCandidate(cand)}
-                      className="p-3 rounded-lg bg-[#FFFFFF] border border-[#E5E5E5] hover:border-[#111111]/60 cursor-grab active:cursor-grabbing transition-all space-y-2 shadow-sm hover:shadow-[#FF6B02]/5 group"
+                      className="p-3 rounded-[10px] bg-[#FFFFFF] border border-[#E4E4E7] hover:border-[#D4D4D8] cursor-grab active:cursor-grabbing transition-colors space-y-2"
                     >
-                      {/* Name & AI Score */}
-                      <div className="flex items-start justify-between gap-1">
-                        <div>
-                          <div className="font-semibold text-xs text-[#111111] group-hover:text-[#111111] transition-colors">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-xs text-[#09090B] truncate">
                             {cand.candidateName}
                           </div>
-                          <div className="text-[11px] text-[#777777] truncate max-w-[140px]">
+                          <div className="text-[11px] text-[#52525B] truncate">
                             {cand.candidateEmail}
                           </div>
                         </div>
 
                         {cand.aiScore !== undefined && (
-                          <div className="text-right">
-                            <span className="text-xs font-black text-[#111111] bg-[#111111]/10 border border-[#111111]/20 px-1.5 py-0.5 rounded">
-                              {cand.aiScore}%
-                            </span>
-                          </div>
+                          <span className="text-[11px] font-semibold text-[#09090B] bg-[#F4F4F5] border border-[#E4E4E7] px-1.5 py-0.5 rounded-[6px] tabular-nums shrink-0">
+                            {cand.aiScore}%
+                          </span>
                         )}
                       </div>
 
-                      {/* Candidate Tags */}
                       {(cand.tags || []).length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {cand.tags.slice(0, 2).map((t: string) => (
                             <span
                               key={t}
-                              className="text-[9px] bg-[#FFFFFF] text-[#111111] border border-[#E5E5E5] px-1.5 py-0.2 rounded"
+                              className="text-[10px] bg-[#FAFAFA] text-[#52525B] border border-[#E4E4E7] px-1.5 py-0.5 rounded-[4px]"
                             >
                               {t}
                             </span>
                           ))}
                           {cand.tags.length > 2 && (
-                            <span className="text-[9px] text-[#777777]">
+                            <span className="text-[10px] text-[#A1A1AA]">
                               +{cand.tags.length - 2}
                             </span>
                           )}
                         </div>
                       )}
 
-                      {/* Card Footer: Assigned & Move Dropdown */}
-                      <div className="pt-2 border-t border-[#E5E5E5]/60 flex items-center justify-between text-[11px] text-[#777777]">
+                      <div className="pt-2 border-t border-[#E4E4E7] flex items-center justify-between text-[11px] text-[#52525B]">
                         <span className="truncate max-w-[110px]">
                           {cand.assignedTo ? cand.assignedTo.name : 'Unassigned'}
                         </span>
 
-                        {/* Quick Stage Move Dropdown */}
                         <select
+                          aria-label={`Move ${cand.candidateName} to stage`}
                           value={cand.status}
                           onClick={(e) => e.stopPropagation()}
                           onChange={(e) => handleMoveCandidate(cand._id, e.target.value)}
-                          className="text-[10px] bg-[#FFFFFF] border border-[#E5E5E5] text-[#111111] rounded px-1.5 py-0.5 focus:outline-none focus:border-[#111111]"
+                          className="text-[11px] bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B] rounded-[6px] px-1.5 py-0.5 focus:outline-none focus:border-[#09090B]"
                         >
                           {stages.map((s) => (
                             <option key={s.id} value={s.id}>
@@ -409,7 +409,7 @@ export function RecruiterPipelinePage() {
                   ))}
 
                   {stageCandidates.length === 0 && (
-                    <div className="py-8 text-center text-xs text-[#777777]/50 italic">
+                    <div className="py-8 text-center text-xs text-[#A1A1AA]">
                       Drag candidate here
                     </div>
                   )}
@@ -425,83 +425,89 @@ export function RecruiterPipelinePage() {
         open={Boolean(selectedCandidate)}
         onClose={() => setSelectedCandidate(null)}
         maxWidth="lg"
-        className="max-w-2xl bg-[#F5F6F7] border-[#E5E5E5] text-[#111111]"
+        className="max-w-2xl bg-[#FFFFFF] border-[#E4E4E7] text-[#09090B]"
       >
         {selectedCandidate && (
           <div className="space-y-5 max-h-[80vh] overflow-y-auto pr-1">
-            <div className="flex items-start justify-between border-b border-[#E5E5E5] pb-4">
+            <div className="flex items-start justify-between border-b border-[#E4E4E7] pb-4">
               <div>
-                <h2 className="text-xl font-bold text-[#111111]">{selectedCandidate.candidateName}</h2>
-                <div className="text-xs text-[#777777] mt-1 space-x-3">
-                  <span>✉️ {selectedCandidate.candidateEmail}</span>
-                  {selectedCandidate.candidatePhone && <span>📞 {selectedCandidate.candidatePhone}</span>}
+                <h2 className="text-lg font-semibold text-[#09090B]">{selectedCandidate.candidateName}</h2>
+                <div className="text-xs text-[#52525B] mt-1 flex flex-wrap items-center gap-3">
+                  <span className="inline-flex items-center gap-1">
+                    <Mail className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    {selectedCandidate.candidateEmail}
+                  </span>
+                  {selectedCandidate.candidatePhone && (
+                    <span className="inline-flex items-center gap-1">
+                      <Phone className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      {selectedCandidate.candidatePhone}
+                    </span>
+                  )}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              {selectedCandidate.resumeUrl && (
                 <a
                   href={selectedCandidate.resumeUrl}
                   target="_blank"
                   rel="noreferrer"
                   download
-                  className="inline-flex items-center gap-1.5 text-xs bg-[#111111] text-white font-bold px-3 py-1.5 rounded-lg shadow-sm"
+                  className="inline-flex items-center gap-1.5 h-8 text-xs bg-[#18181B] text-[#FFFFFF] font-medium px-3 rounded-[8px]"
                 >
-                  <Download className="w-3.5 h-3.5" /> Resume
+                  <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  Resume
                 </a>
-              </div>
+              )}
             </div>
 
-            {/* Quick Metrics */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5]">
-                <span className="text-[11px] text-[#777777] uppercase font-semibold">Current Stage</span>
-                <div className="text-base font-bold text-[#111111] capitalize mt-1">
+              <div className="p-3 rounded-[10px] bg-[#FAFAFA] border border-[#E4E4E7]">
+                <span className="text-[11px] text-[#52525B] uppercase font-medium">Current Stage</span>
+                <div className="text-base font-semibold text-[#09090B] capitalize mt-1">
                   {selectedCandidate.status}
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5]">
-                <span className="text-[11px] text-[#777777] uppercase font-semibold">AI Match Score</span>
-                <div className="text-base font-bold text-[#111111] mt-1">
+              <div className="p-3 rounded-[10px] bg-[#FAFAFA] border border-[#E4E4E7]">
+                <span className="text-[11px] text-[#52525B] uppercase font-medium">AI Match Score</span>
+                <div className="text-base font-semibold text-[#09090B] tabular-nums mt-1">
                   {selectedCandidate.aiScore !== undefined ? `${selectedCandidate.aiScore}%` : 'Unscreened'}
                 </div>
               </div>
             </div>
 
-            {/* Quick Note Writer */}
-            <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] space-y-2">
-              <span className="text-xs font-semibold text-[#777777] uppercase">Add Recruiter Note</span>
+            <div className="p-3 rounded-[10px] bg-[#FAFAFA] border border-[#E4E4E7] space-y-2">
+              <span className="text-xs font-semibold text-[#52525B]">Add Recruiter Note</span>
               <textarea
                 rows={2}
                 value={newNoteInput}
                 onChange={(e) => setNewNoteInput(e.target.value)}
                 placeholder="Log interview feedback, status update, or candidate evaluation..."
-                className="w-full bg-[#F5F6F7] border border-[#E5E5E5] rounded-lg p-2.5 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+                className="w-full bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] p-2.5 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
               />
               <div className="flex justify-end">
                 <Button
                   size="sm"
                   onClick={handleAddQuickNote}
                   disabled={savingNote || !newNoteInput.trim()}
-                  className="bg-[#111111] text-white font-bold text-xs"
+                  className="h-8 text-xs"
                 >
-                  <Send className="w-3 h-3 mr-1" />
+                  <Send className="w-3 h-3 mr-1" strokeWidth={1.75} />
                   {savingNote ? 'Saving...' : 'Post Note'}
                 </Button>
               </div>
             </div>
 
-            {/* Internal Notes Feed */}
             {(selectedCandidate.internalNotes || []).length > 0 && (
               <div className="space-y-2">
-                <span className="text-xs font-semibold text-[#777777] uppercase">Team Notes Feed</span>
+                <span className="text-xs font-semibold text-[#52525B]">Team Notes Feed</span>
                 {selectedCandidate.internalNotes.map((n: any, idx: number) => (
-                  <div key={idx} className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] text-xs space-y-1">
+                  <div key={idx} className="p-3 rounded-[10px] bg-[#FAFAFA] border border-[#E4E4E7] text-xs space-y-1">
                     <div className="flex justify-between">
-                      <span className="font-semibold text-[#111111]">{n.authorName}</span>
-                      <span className="text-[#777777]">{new Date(n.createdAt).toLocaleDateString()}</span>
+                      <span className="font-semibold text-[#09090B]">{n.authorName}</span>
+                      <span className="text-[#52525B]">{new Date(n.createdAt).toLocaleDateString()}</span>
                     </div>
-                    <p className="text-[#111111] whitespace-pre-wrap">{n.note}</p>
+                    <p className="text-[#09090B] whitespace-pre-wrap">{n.note}</p>
                   </div>
                 ))}
               </div>
@@ -515,50 +521,51 @@ export function RecruiterPipelinePage() {
         open={addStageOpen}
         onClose={() => setAddStageOpen(false)}
         maxWidth="sm"
-        className="max-w-md bg-[#F5F6F7] border-[#E5E5E5] text-[#111111]"
+        className="max-w-md bg-[#FFFFFF] border-[#E4E4E7] text-[#09090B]"
       >
         <div className="space-y-4">
-          <div className="border-b border-[#E5E5E5] pb-3">
-            <h2 className="text-lg font-bold text-[#111111]">Add Custom Pipeline Stage</h2>
-            <p className="text-xs text-[#777777] mt-1">
+          <div className="border-b border-[#E4E4E7] pb-3">
+            <h2 className="text-lg font-semibold text-[#09090B]">Add Custom Pipeline Stage</h2>
+            <p className="text-xs text-[#52525B] mt-1">
               Add a specialized stage for this hiring pipeline (e.g. Technical Assessment, Founder Interview).
             </p>
           </div>
 
           <div>
-            <label className="text-xs font-medium text-[#777777]">Stage Title</label>
+            <label className="text-xs font-medium text-[#52525B]">Stage Title</label>
             <input
               type="text"
               placeholder="e.g. Technical Assessment"
               value={newStageName}
               onChange={(e) => setNewStageName(e.target.value)}
-              className="w-full mt-1 bg-[#FFFFFF] border border-[#E5E5E5] rounded-lg px-3 py-2 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+              className="w-full mt-1 bg-[#FFFFFF] border border-[#E4E4E7] rounded-[8px] px-3 py-2 text-xs text-[#09090B] focus:outline-none focus:border-[#09090B]"
             />
           </div>
 
           <div>
-            <label className="text-xs font-medium text-[#777777]">Stage Color Accent</label>
-            <div className="flex items-center gap-2 mt-1">
-              {['#FF6B02', '#38BDF8', '#A855F7', '#22C55E', '#EC4899', '#EAB308'].map((col) => (
+            <label className="text-xs font-medium text-[#52525B]">Stage Tone</label>
+            <div className="flex items-center gap-2 mt-1.5">
+              {STAGE_ACCENTS.map((col) => (
                 <button
                   key={col}
                   type="button"
                   onClick={() => setNewStageColor(col)}
                   className={`w-7 h-7 rounded-full border-2 transition-transform ${
-                    newStageColor === col ? 'scale-110 border-white' : 'border-transparent'
+                    newStageColor === col ? 'scale-110 border-[#09090B]' : 'border-transparent'
                   }`}
                   style={{ backgroundColor: col }}
+                  aria-label={`Select color ${col}`}
                 />
               ))}
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E4E7]">
             <Button
               size="sm"
               variant="ghost"
               onClick={() => setAddStageOpen(false)}
-              className="text-[#777777] text-xs"
+              className="text-xs"
             >
               Cancel
             </Button>
@@ -566,7 +573,7 @@ export function RecruiterPipelinePage() {
               size="sm"
               onClick={handleAddCustomStage}
               disabled={addingStage || !newStageName.trim()}
-              className="bg-[#111111] text-white font-bold text-xs"
+              className="text-xs"
             >
               {addingStage ? 'Adding...' : 'Create Stage'}
             </Button>

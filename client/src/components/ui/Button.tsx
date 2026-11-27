@@ -26,20 +26,20 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center whitespace-nowrap font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#09090B] focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] select-none rounded-[8px]';
+      'inline-flex items-center justify-center whitespace-nowrap font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] select-none rounded-[8px]';
 
     const variants = {
       primary:
-        'bg-[#18181B] text-[#FFFFFF] hover:bg-[#27272A] border border-[#18181B] shadow-2xs',
+        'bg-[#6366F1] text-[#FFFFFF] hover:bg-[#4F46E5] border border-[#6366F1] shadow-2xs',
       secondary:
-        'bg-[#F4F4F5] text-[#09090B] border border-[#E4E4E7] hover:bg-[#E4E4E7]/70',
+        'bg-[#F3F4F6] text-[#171923] border border-[#E5E7EB] hover:bg-[#E5E7EB]/70',
       outline:
-        'border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] hover:bg-[#F4F4F5] hover:border-[#D4D4D8]',
+        'border border-[#E5E7EB] bg-[#FFFFFF] text-[#171923] hover:bg-[#F5F6F8] hover:border-[#D1D5DB]',
       ghost:
-        'hover:bg-[#F4F4F5] hover:text-[#09090B] text-[#52525B]',
+        'hover:bg-[#F3F4F6] hover:text-[#171923] text-[#6B7280]',
       destructive:
-        'bg-[#18181B] text-[#FFFFFF] hover:bg-[#27272A] border border-[#18181B] shadow-2xs',
-      link: 'text-[#09090B] underline-offset-4 hover:underline p-0 h-auto',
+        'bg-[#171923] text-[#FFFFFF] hover:bg-[#171923]/90 border border-[#171923] shadow-2xs',
+      link: 'text-[#6366F1] underline-offset-4 hover:underline p-0 h-auto',
     };
 
     const sizes = {

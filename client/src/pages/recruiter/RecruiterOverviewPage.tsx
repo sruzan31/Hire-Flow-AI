@@ -466,43 +466,39 @@ export function RecruiterOverviewPage() {
     candidateProfilesLimit < 999999 && candidateProfiles >= candidateProfilesLimit;
 
   return (
-    <div className="space-y-5 pb-10">
-      {/* 1. COMPACT ENTERPRISE HEADER */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-[#E4E4E7]">
+    <div className="space-y-4 pb-8">
+      {/* 1. COMPACT COMMAND HEADER */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pb-3 border-b border-[#E4E4E7]">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap text-xs text-[#52525B]">
-            <span className="font-medium text-[#09090B]">{workspaceName}</span>
-            <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#F4F4F5] text-[#09090B] border border-[#E4E4E7] text-[11px] font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#09090B] leading-tight">
+              Recruitment Overview
+            </h1>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#0D9488]/10 text-[#0D9488] border border-[#0D9488]/25 text-[11px] font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0D9488]" />
               Active Workspace
             </span>
-            <span aria-hidden="true">·</span>
-            <span>{formattedToday}</span>
+            <span className="text-xs text-[#52525B] hidden sm:inline">
+              {workspaceName} · {formattedToday}
+            </span>
           </div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-[#09090B] leading-tight mt-1">
-            Recruitment Overview
-          </h1>
-          <p className="text-[13px] text-[#52525B] mt-0.5">
-            Monitor open positions, AI screening progress, interview schedules, and pipeline conversion.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <div
             role="group"
             aria-label="Date range filter"
-            className="inline-flex p-0.5 rounded-[8px] bg-[#F4F4F5] border border-[#E4E4E7]"
+            className="inline-flex p-0.5 rounded-[7px] bg-[#F4F4F5] border border-[#E4E4E7]"
           >
             {(['7d', '30d', '90d', '1y'] as const).map((p) => (
               <button
                 key={p}
                 type="button"
                 onClick={() => setDatePreset(p)}
-                className={`h-8 px-2.5 rounded-[6px] text-xs font-medium uppercase transition-colors ${
+                className={`h-7 px-2 rounded-[5px] text-[11px] font-medium uppercase transition-colors ${
                   datePreset === p
-                    ? 'bg-[#18181B] text-[#FFFFFF]'
-                    : 'text-[#52525B] hover:text-[#09090B]'
+                    ? 'bg-[#6366F1] text-[#FFFFFF]'
+                    : 'text-[#6B7280] hover:text-[#171923]'
                 }`}
               >
                 {p}
@@ -514,7 +510,7 @@ export function RecruiterOverviewPage() {
             aria-label="Filter by job requisition"
             value={selectedJobId}
             onChange={(e) => setSelectedJobId(e.target.value)}
-            className="h-9 px-2.5 rounded-[8px] bg-[#FFFFFF] border border-[#E4E4E7] text-xs font-medium text-[#09090B] focus:outline-none focus:border-[#09090B]"
+            className="h-8 px-2.5 rounded-[7px] bg-[#FFFFFF] border border-[#E4E4E7] text-xs font-medium text-[#09090B] focus:outline-none focus:border-[#09090B]"
           >
             <option value="all">All Positions</option>
             {jobsList.map((j) => (
@@ -529,19 +525,19 @@ export function RecruiterOverviewPage() {
             size="sm"
             onClick={() => fetchDashboardData(true)}
             disabled={refreshing}
-            className="h-9 w-9 p-0"
+            className="h-8 w-8 p-0"
             title="Refresh dashboard data"
             aria-label="Refresh dashboard data"
           >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
           </Button>
 
           <Button
             size="sm"
             onClick={() => setCreateJobModalOpen(true)}
-            className="h-9 px-3.5 bg-[#18181B] text-[#FFFFFF] hover:bg-[#18181B]/90 text-xs font-medium whitespace-nowrap"
+            className="h-8 px-3 text-xs font-medium whitespace-nowrap"
           >
-            <Plus className="w-4 h-4 mr-1.5" strokeWidth={1.75} />
+            <Plus className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
             Create Job
           </Button>
         </div>
@@ -549,7 +545,7 @@ export function RecruiterOverviewPage() {
 
       {/* Error Notice */}
       {error && (
-        <div className="p-3 rounded-[10px] bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-3">
+        <div className="p-2.5 rounded-[8px] bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -565,118 +561,86 @@ export function RecruiterOverviewPage() {
         </div>
       )}
 
-      {/* 2. COMPACT SUBSCRIPTION & CAPACITY BAR */}
-      <div className="rounded-[12px] border border-[#E4E4E7] bg-[#FFFFFF] p-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-[8px] bg-[#18181B] text-[#FFFFFF] flex items-center justify-center shrink-0">
-              <Zap className="w-4 h-4" strokeWidth={1.75} />
+      {/* 2. SLIM PLAN & QUOTAS BAR */}
+      <div className="rounded-[10px] border border-[#E4E4E7] bg-[#FFFFFF] px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Zap className="w-4 h-4 text-[#09090B] shrink-0" strokeWidth={1.75} />
+          <span className="text-xs font-semibold text-[#09090B] whitespace-nowrap">
+            {subscription?.planName || 'Starter'} Tier
+          </span>
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F4F4F5] text-[#52525B] border border-[#E4E4E7] whitespace-nowrap">
+            {subscription?.billingCycle === 'yearly' ? 'Annual' : 'Monthly'}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+          <div className="flex items-center gap-2.5 min-w-[160px]">
+            <span className="text-xs text-[#52525B] whitespace-nowrap">Active Jobs</span>
+            <div className="w-16 h-1.5 bg-[#F4F4F5] rounded-full overflow-hidden">
+              <div
+                style={{ width: `${Math.min(activeJobsPercent, 100)}%` }}
+                className={`h-full rounded-full ${
+                  isJobsAtLimit ? 'bg-rose-600' : activeJobsPercent >= 80 ? 'bg-amber-600' : 'bg-[#18181B]'
+                }`}
+              />
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-semibold text-[#09090B]">
-                  {subscription?.planName || 'Starter'} Tier
-                </span>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F5] text-[#52525B] border border-[#E4E4E7]">
-                  {subscription?.billingCycle === 'yearly' ? 'Annual Cycle' : 'Monthly Cycle'}
-                </span>
-              </div>
-              <p className="text-xs text-[#52525B] mt-0.5">
-                Current plan limits and real-time workspace capacity.
-              </p>
-            </div>
+            <span className="text-xs font-semibold text-[#09090B] tabular-nums whitespace-nowrap">
+              {activeJobs}/{activeJobsLimit >= 999999 ? '∞' : activeJobsLimit}
+            </span>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-6">
-            <div className="min-w-[170px] space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[#52525B] font-medium">Active Jobs</span>
-                <span className="font-semibold text-[#09090B] tabular-nums">
-                  {activeJobs} / {activeJobsLimit >= 999999 ? 'Unlimited' : activeJobsLimit}
-                </span>
-              </div>
-              <div className="h-1.5 w-full bg-[#F4F4F5] rounded-full overflow-hidden">
-                <div
-                  style={{ width: `${Math.min(activeJobsPercent, 100)}%` }}
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    isJobsAtLimit ? 'bg-rose-600' : activeJobsPercent >= 80 ? 'bg-amber-600' : 'bg-[#18181B]'
-                  }`}
-                />
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-[#52525B]">
-                <span>{activeJobsPercent}% used</span>
-                {isJobsAtLimit && <span className="text-rose-700 font-medium">Limit reached</span>}
-              </div>
+          <div className="flex items-center gap-2.5 min-w-[175px]">
+            <span className="text-xs text-[#52525B] whitespace-nowrap">Candidate Profiles</span>
+            <div className="w-16 h-1.5 bg-[#F4F4F5] rounded-full overflow-hidden">
+              <div
+                style={{ width: `${Math.min(candidatePercent, 100)}%` }}
+                className={`h-full rounded-full ${
+                  isCandidateAtLimit ? 'bg-rose-600' : candidatePercent >= 80 ? 'bg-amber-600' : 'bg-[#18181B]'
+                }`}
+              />
             </div>
-
-            <div className="min-w-[170px] space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[#52525B] font-medium">Candidate Profiles</span>
-                <span className="font-semibold text-[#09090B] tabular-nums">
-                  {candidateProfiles} /{' '}
-                  {candidateProfilesLimit >= 999999 ? 'Unlimited' : candidateProfilesLimit}
-                </span>
-              </div>
-              <div className="h-1.5 w-full bg-[#F4F4F5] rounded-full overflow-hidden">
-                <div
-                  style={{ width: `${Math.min(candidatePercent, 100)}%` }}
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    isCandidateAtLimit
-                      ? 'bg-rose-600'
-                      : candidatePercent >= 80
-                      ? 'bg-amber-600'
-                      : 'bg-[#18181B]'
-                  }`}
-                />
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-[#52525B]">
-                <span>{candidatePercent}% used</span>
-                {isCandidateAtLimit && (
-                  <span className="text-rose-700 font-medium">Limit reached</span>
-                )}
-              </div>
-            </div>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPricingModalOpen(true)}
-              className="h-8 px-3 text-xs font-medium shrink-0 whitespace-nowrap"
-            >
-              <span>Manage Plan</span>
-              <ArrowUpRight className="w-3.5 h-3.5 ml-1" strokeWidth={1.75} />
-            </Button>
+            <span className="text-xs font-semibold text-[#09090B] tabular-nums whitespace-nowrap">
+              {candidateProfiles}/{candidateProfilesLimit >= 999999 ? '∞' : candidateProfilesLimit}
+            </span>
           </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPricingModalOpen(true)}
+            className="h-7 px-2.5 text-xs font-medium shrink-0 whitespace-nowrap"
+          >
+            <span>Manage Plan</span>
+            <ArrowUpRight className="w-3 h-3 ml-1" strokeWidth={1.75} />
+          </Button>
         </div>
       </div>
 
-      {/* 3. EIGHT COMPACT KPI CARDS */}
+      {/* 3. UNIFIED 8-METRIC SEGMENTED GRID */}
       {loading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-            <Skeleton key={i} className="h-24 rounded-[12px] bg-[#FFFFFF]" />
-          ))}
-        </div>
+        <Skeleton className="h-36 w-full rounded-[10px] bg-[#FFFFFF]" />
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 auto-rows-fr">
+        <div className="rounded-[10px] border border-[#E4E4E7] bg-[#FFFFFF] grid grid-cols-2 lg:grid-cols-4 divide-x divide-y divide-[#E4E4E7] overflow-hidden">
           {kpiCards.map((kpi) => {
             const Icon = kpi.icon;
             return (
-              <Card
+              <div
                 key={kpi.label}
-                className="p-4 rounded-[12px] bg-[#FFFFFF] border-[#E4E4E7] hover:border-[#D4D4D8] transition-colors flex flex-col justify-between"
+                className="p-3.5 hover:bg-[#FAFAFA] transition-colors flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-medium text-[#52525B] truncate">
+                  <span className="text-[11px] font-medium text-[#52525B] truncate">
                     {kpi.label}
                   </span>
-                  <Icon className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                  <Icon className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" strokeWidth={1.75} />
                 </div>
-                <div className="text-2xl font-semibold text-[#09090B] tabular-nums mt-1.5">
-                  {kpi.value}
+                <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                  <span className="text-xl font-semibold text-[#09090B] tabular-nums leading-none">
+                    {kpi.value}
+                  </span>
+                  <span className="text-[11px] text-[#52525B] truncate">{kpi.subtext}</span>
                 </div>
-                <div className="text-[12px] text-[#52525B] truncate mt-1">{kpi.subtext}</div>
-              </Card>
+              </div>
             );
           })}
         </div>
@@ -743,12 +707,12 @@ export function RecruiterOverviewPage() {
                       <Area
                         type="monotone"
                         dataKey="count"
-                        stroke="#18181B"
+                        stroke="#6366F1"
                         strokeWidth={2}
-                        fill="#18181B"
-                        fillOpacity={0.08}
+                        fill="#6366F1"
+                        fillOpacity={0.1}
                         dot={false}
-                        activeDot={{ r: 4, fill: '#18181B', stroke: '#FFFFFF', strokeWidth: 2 }}
+                        activeDot={{ r: 4, fill: '#6366F1', stroke: '#FFFFFF', strokeWidth: 2 }}
                       />
                     </AreaChart>
                   </ResponsiveContainer>
@@ -974,10 +938,10 @@ export function RecruiterOverviewPage() {
                           {stage.conversionFromPrevious}%
                         </span>
                       </div>
-                      <div className="h-2 w-full bg-[#F4F4F5] rounded-full overflow-hidden">
+                      <div className="h-2 w-full bg-[#F3F4F6] rounded-full overflow-hidden">
                         <div
                           style={{ width: `${pct}%` }}
-                          className="h-full rounded-full bg-[#18181B]"
+                          className="h-full rounded-full bg-[#0D9488]"
                         />
                       </div>
                     </div>

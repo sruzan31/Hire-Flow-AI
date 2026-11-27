@@ -213,7 +213,7 @@ export function RecruiterLayout() {
   }, [searchQuery]);
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#09090B] flex flex-col md:flex-row antialiased selection:bg-[#F4F4F5] selection:text-[#09090B] overflow-x-hidden">
+    <div className="min-h-screen bg-[#F5F6F8] text-[#171923] flex flex-col md:flex-row antialiased selection:bg-[#6366F1]/15 selection:text-[#171923] overflow-x-hidden">
       {/* Mobile Drawer Backdrop */}
       <AnimatePresence>
         {mobileOpen && (
@@ -233,8 +233,8 @@ export function RecruiterLayout() {
         aria-label="Recruiter sidebar"
         className={cn(
           'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#E4E4E7] bg-[#FFFFFF] transition-[width,transform] duration-200 ease-out md:static shrink-0',
-          'w-[260px]',
-          collapsed ? 'md:w-[72px]' : 'md:w-[260px]',
+          'w-[228px]',
+          collapsed ? 'md:w-[68px]' : 'md:w-[228px]',
           mobileOpen ? 'translate-x-0 shadow-xl md:shadow-none' : '-translate-x-full md:translate-x-0'
         )}
       >
@@ -243,8 +243,8 @@ export function RecruiterLayout() {
           className={cn(
             'border-b border-[#E4E4E7] flex transition-all duration-200',
             collapsed
-              ? 'px-4 py-3 md:px-0 md:flex-col md:items-center md:justify-center md:gap-2 min-h-[64px]'
-              : 'h-16 px-4 items-center justify-between'
+              ? 'px-3 py-2.5 md:px-0 md:flex-col md:items-center md:justify-center md:gap-1.5 min-h-[48px]'
+              : 'h-12 px-3.5 items-center justify-between'
           )}
         >
           <Link
@@ -424,8 +424,8 @@ export function RecruiterLayout() {
                 title={collapsed ? item.name : undefined}
                 className={({ isActive }) =>
                   cn(
-                    'group relative flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-[13px] font-medium transition-colors duration-150 select-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#09090B]',
-                    collapsed && 'md:w-10 md:h-10 md:mx-auto md:justify-center md:px-0 md:py-0',
+                    'group relative flex items-center gap-2.5 px-2.5 py-1.5 rounded-[7px] text-[13px] font-medium transition-colors duration-150 select-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#09090B]',
+                    collapsed && 'md:w-9 md:h-9 md:mx-auto md:justify-center md:px-0 md:py-0',
                     isActive
                       ? 'text-[#FFFFFF] font-medium'
                       : 'text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B]'
@@ -438,7 +438,7 @@ export function RecruiterLayout() {
                       <motion.span
                         layoutId={prefersReducedMotion ? undefined : 'recruiter-sidebar-active'}
                         transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                        className="absolute inset-0 rounded-[8px] bg-[#18181B] -z-0"
+                        className="absolute inset-0 rounded-[8px] bg-[#6366F1] -z-0"
                       />
                     )}
                     <span className="relative z-10 inline-flex items-center justify-center shrink-0">
@@ -502,9 +502,9 @@ export function RecruiterLayout() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 bg-[#FAFAFA]">
+      <div className="flex-1 flex flex-col min-w-0 bg-[#F5F6F8]">
         {/* Top Navigation Bar */}
-        <header className="h-16 border-b border-[#E4E4E7] bg-[#FFFFFF] sticky top-0 z-30 flex items-center justify-between gap-3 px-4 md:px-8">
+        <header className="h-12 border-b border-[#E5E7EB] bg-[#FFFFFF] sticky top-0 z-30 flex items-center justify-between gap-3 px-4 md:px-6">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             {/* Mobile-only Drawer Open Toggle */}
             <button
@@ -642,7 +642,7 @@ export function RecruiterLayout() {
         </header>
 
         {/* View Content Outlet */}
-        <main className="flex-1 px-4 md:px-8 py-6 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 px-4 md:px-6 py-4 max-w-[1440px] w-full mx-auto">
           <motion.div
             key={location.pathname}
             initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}

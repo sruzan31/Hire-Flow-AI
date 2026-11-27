@@ -407,14 +407,14 @@ export function RecruiterAnalyticsPage() {
       : null;
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="space-y-4 pb-8">
       {/* HEADER */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#E4E4E7]">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-[#E4E4E7]">
         <div className="min-w-0">
-          <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-[#09090B] leading-tight whitespace-nowrap">
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#09090B] leading-tight whitespace-nowrap">
             Analytics
           </h1>
-          <p className="text-sm text-[#52525B] mt-1 truncate md:whitespace-normal">
+          <p className="text-xs text-[#52525B] mt-0.5 truncate md:whitespace-normal">
             Pipeline throughput, funnel conversion, time-to-hire and AI match quality.
           </p>
         </div>
@@ -424,17 +424,17 @@ export function RecruiterAnalyticsPage() {
             variant="outline"
             size="sm"
             onClick={handleExportCsv}
-            className="h-9 px-3.5 text-xs font-medium whitespace-nowrap"
+            className="h-8 px-3 text-xs font-medium whitespace-nowrap"
           >
-            <Download className="w-4 h-4 mr-1.5 text-[#52525B]" strokeWidth={1.75} />
+            <Download className="w-3.5 h-3.5 mr-1.5 text-[#52525B]" strokeWidth={1.75} />
             Export CSV
           </Button>
           <Button
             size="sm"
             onClick={() => setAssistantOpen(true)}
-            className="h-9 px-3.5 bg-[#18181B] hover:bg-[#18181B]/90 text-[#FFFFFF] text-xs font-medium whitespace-nowrap"
+            className="h-8 px-3 text-xs font-medium whitespace-nowrap"
           >
-            <Sparkles className="w-4 h-4 mr-1.5" strokeWidth={1.75} />
+            <Sparkles className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.75} />
             Ask Copilot
           </Button>
         </div>
@@ -459,10 +459,10 @@ export function RecruiterAnalyticsPage() {
                   aria-selected={selected}
                   title={p.full}
                   onClick={() => setPreset(p.value)}
-                  className={`h-8 px-3 rounded-[6px] text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#09090B] ${
+                  className={`h-8 px-3 rounded-[6px] text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${
                     selected
-                      ? 'bg-[#18181B] text-[#FFFFFF]'
-                      : 'bg-transparent text-[#52525B] hover:text-[#09090B]'
+                      ? 'bg-[#6366F1] text-[#FFFFFF]'
+                      : 'bg-transparent text-[#6B7280] hover:text-[#171923]'
                   }`}
                 >
                   {p.short}
@@ -529,155 +529,167 @@ export function RecruiterAnalyticsPage() {
         </Card>
       ) : overview ? (
         <>
-          {/* ROW 1: 4 PRIMARY KPIs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-fr">
-            <Card
+          {/* UNIFIED 8-METRIC SEGMENTED GRID */}
+          <div className="rounded-[10px] border border-[#E4E4E7] bg-[#FFFFFF] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-x divide-y divide-[#E4E4E7] overflow-hidden">
+            <div
               title="Total applications submitted in the selected period and opening filter."
-              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+              className="p-3.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                <span className="text-[11px] font-medium text-[#52525B] whitespace-nowrap">
                   Total applications
                 </span>
-                <Users className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                <Users className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
-                {overview.totalApplications}
+              <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                <span className="text-xl font-semibold text-[#09090B] tabular-nums leading-none">
+                  {overview.totalApplications}
+                </span>
+                <span className="text-[11px] text-[#52525B] truncate">
+                  {trendSummary !== '—' ? `${trendSummary} vs prev.` : '—'}
+                </span>
               </div>
-              <div className="text-[13px] text-[#52525B] mt-2">
-                {trendSummary !== '—' ? `${trendSummary} vs prev. ${preset.toUpperCase()}` : '— vs prev. period'}
-              </div>
-            </Card>
+            </div>
 
-            <Card
+            <div
               title="Published openings out of total requisitions in the workspace."
-              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+              className="p-3.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                <span className="text-[11px] font-medium text-[#52525B] whitespace-nowrap">
                   Active openings
                 </span>
-                <Briefcase className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                <Briefcase className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
-                {overview.activeJobs}{' '}
-                <span className="text-sm font-normal text-[#52525B]">/ {overview.totalJobs}</span>
+              <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                <span className="text-xl font-semibold text-[#09090B] tabular-nums leading-none">
+                  {overview.activeJobs}{' '}
+                  <span className="text-xs font-normal text-[#52525B]">/ {overview.totalJobs}</span>
+                </span>
+                <span className="text-[11px] text-[#52525B] truncate">
+                  {overview.draftJobs}d · {overview.closedJobs}c
+                </span>
               </div>
-              <div className="text-[13px] text-[#52525B] mt-2">
-                {overview.draftJobs} drafts · {overview.closedJobs} closed
-              </div>
-            </Card>
+            </div>
 
-            <Card
+            <div
               title="Count of scheduled and rescheduled interview rounds."
-              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+              className="p-3.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-2 min-w-0">
-                <span className="text-[13px] font-medium text-[#52525B] truncate">
+                <span className="text-[11px] font-medium text-[#52525B] truncate">
                   Interviews scheduled
                 </span>
-                <Calendar className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                <Calendar className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
-                {overview.interviewsScheduled}
+              <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                <span className="text-xl font-semibold text-[#09090B] tabular-nums leading-none">
+                  {overview.interviewsScheduled}
+                </span>
+                <span className="text-[11px] text-[#52525B] truncate">Calendar synced</span>
               </div>
-              <div className="text-[13px] text-[#52525B] mt-2">Calendar synced rounds</div>
-            </Card>
+            </div>
 
-            <Card
+            <div
               title="Candidates marked as selected / offer accepted."
-              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+              className="p-3.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                <span className="text-[11px] font-medium text-[#52525B] whitespace-nowrap">
                   Hires
                 </span>
-                <CheckCircle2 className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
-                {overview.selectedCandidates}
+              <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                <span className="text-xl font-semibold text-[#09090B] tabular-nums leading-none">
+                  {overview.selectedCandidates}
+                </span>
+                <span className="text-[11px] text-[#52525B] truncate">Offer accepted</span>
               </div>
-              <div className="text-[13px] text-[#52525B] mt-2">Offer accepted candidates</div>
-            </Card>
-          </div>
+            </div>
 
-          {/* ROW 2: 4 SECONDARY METRICS */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-fr">
-            <Card
+            <div
               title="Shortlisted candidates divided by total applications."
-              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+              className="p-3.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                <span className="text-[11px] font-medium text-[#52525B] whitespace-nowrap">
                   Shortlisted
                 </span>
-                <Sparkles className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                <Sparkles className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
-                {overview.shortlistedCandidates}{' '}
-                <span className="text-sm font-normal text-[#52525B]">
-                  {shortlistPercent !== null ? `(${shortlistPercent}%)` : '—'}
+              <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                <span className="text-xl font-semibold text-[#09090B] tabular-nums leading-none">
+                  {overview.shortlistedCandidates}{' '}
+                  <span className="text-xs font-normal text-[#52525B]">
+                    {shortlistPercent !== null ? `(${shortlistPercent}%)` : '—'}
+                  </span>
                 </span>
+                <span className="text-[11px] text-[#52525B] truncate">Share of total</span>
               </div>
-              <div className="text-[13px] text-[#52525B] mt-2">Share of total applicants</div>
-            </Card>
+            </div>
 
-            <Card
+            <div
               title="Applications moved to rejected status."
-              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+              className="p-3.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                <span className="text-[11px] font-medium text-[#52525B] whitespace-nowrap">
                   Rejected
                 </span>
-                <XCircle className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                <XCircle className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
-                {overview.rejectedApplications}
+              <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                <span className="text-xl font-semibold text-[#09090B] tabular-nums leading-none">
+                  {overview.rejectedApplications}
+                </span>
+                <span className="text-[11px] text-[#52525B] truncate">Archived</span>
               </div>
-              <div className="text-[13px] text-[#52525B] mt-2">Archived from pipeline</div>
-            </Card>
+            </div>
 
-            <Card
+            <div
               title="Formula: (Hires / Total applications) × 100."
-              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+              className="p-3.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                <span className="text-[11px] font-medium text-[#52525B] whitespace-nowrap">
                   Application → hire
                 </span>
-                <TrendingUp className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                <TrendingUp className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
-                {overview.totalApplications > 0 ? `${overview.applicationConversionRate}%` : '—'}
+              <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                <span className="text-xl font-semibold text-[#09090B] tabular-nums leading-none">
+                  {overview.totalApplications > 0 ? `${overview.applicationConversionRate}%` : '—'}
+                </span>
+                <span className="text-[11px] text-[#52525B] truncate">
+                  Offer: {overview.interviewsScheduled > 0 ? `${overview.interviewToOfferRate}%` : '—'}
+                </span>
               </div>
-              <div className="text-[13px] text-[#52525B] mt-2">
-                Interview to offer:{' '}
-                {overview.interviewsScheduled > 0 ? `${overview.interviewToOfferRate}%` : '—'}
-              </div>
-            </Card>
+            </div>
 
-            <Card
+            <div
               title="Average days from application submission to hire decision."
-              className="p-5 bg-[#FFFFFF] border-[#E4E4E7] rounded-[12px] flex flex-col justify-between"
+              className="p-3.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium text-[#52525B] whitespace-nowrap">
+                <span className="text-[11px] font-medium text-[#52525B] whitespace-nowrap">
                   Avg. time to hire
                 </span>
-                <Clock className="w-4 h-4 text-[#52525B] shrink-0" strokeWidth={1.75} />
+                <Clock className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" strokeWidth={1.75} />
               </div>
-              <div className="text-[28px] font-semibold text-[#09090B] tabular-nums leading-tight mt-2">
-                {overview.timeToHire.totalHiredCount > 0
-                  ? `${overview.timeToHire.averageTimeToHireDays} days`
-                  : '—'}
+              <div className="flex items-baseline justify-between gap-2 mt-1.5">
+                <span className="text-xl font-semibold text-[#09090B] tabular-nums leading-none">
+                  {overview.timeToHire.totalHiredCount > 0
+                    ? `${overview.timeToHire.averageTimeToHireDays}d`
+                    : '—'}
+                </span>
+                <span className="text-[11px] text-[#52525B] truncate">
+                  {overview.timeToHire.totalHiredCount > 0
+                    ? `${overview.timeToHire.minTimeToHireDays}d–${overview.timeToHire.maxTimeToHireDays}d`
+                    : 'No hires'}
+                </span>
               </div>
-              <div className="text-[13px] text-[#52525B] mt-2">
-                {overview.timeToHire.totalHiredCount > 0
-                  ? `Fastest ${overview.timeToHire.minTimeToHireDays}d · Slowest ${overview.timeToHire.maxTimeToHireDays}d`
-                  : 'No hires recorded yet'}
-              </div>
-            </Card>
+            </div>
           </div>
 
           {/* PRIMARY CHARTS ROW (SIDE BY SIDE, EQUAL HEIGHT >= 320px) */}
@@ -877,12 +889,12 @@ export function RecruiterAnalyticsPage() {
                         <Area
                           type="monotone"
                           dataKey="count"
-                          stroke="#09090B"
+                          stroke="#6366F1"
                           strokeWidth={2}
-                          fill="#09090B"
-                          fillOpacity={0.08}
+                          fill="#6366F1"
+                          fillOpacity={0.1}
                           dot={false}
-                          activeDot={{ r: 4, fill: '#09090B', stroke: '#FFFFFF', strokeWidth: 2 }}
+                          activeDot={{ r: 4, fill: '#6366F1', stroke: '#FFFFFF', strokeWidth: 2 }}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
